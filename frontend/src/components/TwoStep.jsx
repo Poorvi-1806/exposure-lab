@@ -5,25 +5,25 @@ import { useEffect, useState } from "react";
 const ACCOUNTS = [
   {
     id: "google", name: "Gmail / Google", logo: "G",
-    why: "Your email can reset every other password, so start here.",
+    why: "Start here: email resets everything else.",
     path: ["Security", "2-Step Verification", "Get started"],
     url: "https://myaccount.google.com/security", open: "Open Google",
   },
   {
     id: "whatsapp", name: "WhatsApp", logo: "W",
-    why: "Stops someone who tricks you out of an SMS code from taking over your chats.",
+    why: "Stops chat takeovers.",
     path: ["Settings", "Account", "Two-step verification", "Turn on"],
-    note: "Do this in the WhatsApp app on your phone. Pick a 6-digit PIN and add your email, so you can reset it if you forget.",
+    note: "In the WhatsApp app. Add your email too.",
   },
   {
     id: "meta", name: "Instagram & Facebook", logo: "f",
-    why: "One setting protects both if they're linked.",
+    why: "One setting covers both.",
     path: ["Accounts Center", "Password and security", "Two-factor authentication"],
     url: "https://accountscenter.facebook.com/", open: "Open Meta",
   },
   {
     id: "amazon", name: "Amazon", logo: "a",
-    why: "Your saved cards and address are behind this login.",
+    why: "Protects saved cards and address.",
     path: ["Your Account", "Login & security", "Two-Step Verification", "Turn on"],
     url: "https://www.amazon.in/", open: "Open Amazon",
   },
@@ -76,8 +76,7 @@ export default function TwoStep({ scan, enabled, onMark }) {
       </ul>
       {leaked.length > 0 && (
         <p className="tfa-leaked">
-          <strong>Also check the sites whose passwords leaked:</strong> {leaked.join(", ")}.
-          In their app, open Settings, then Security, and look for “two-step”, “2FA” or “login OTP”.
+          <strong>Also:</strong> {leaked.join(", ")} (Settings › Security › two-step).
         </p>
       )}
     </div>

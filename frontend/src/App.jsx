@@ -3,17 +3,22 @@ import { api, session } from "./api.js";
 import Gate from "./components/Gate.jsx";
 import Envelope from "./components/Envelope.jsx";
 import Sources from "./components/Sources.jsx";
-import Timeline from "./components/Timeline.jsx";
-import NextSteps from "./components/NextSteps.jsx";
 import DeletionDialog from "./components/DeletionDialog.jsx";
 import AlertsDrawer from "./components/AlertsDrawer.jsx";
 import ModelDialog from "./components/ModelDialog.jsx";
-import Checkers from "./components/Checkers.jsx";
 
 export default function App() {
   const [cfg, setCfg] = useState(null);
   const [sess, setSess] = useState(session.get());
   const [demo, setDemo] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    try { const t = localStorage.getItem("el-theme"); if (t) return t; } catch { /* storage off */ }
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("el-theme", theme); } catch { /* storage off */ }
+  }, [theme]);
   const [scan, setScan] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
@@ -91,6 +96,12 @@ export default function App() {
             <span className="switch-track" aria-hidden="true"><span className="switch-thumb" /></span>
             Demo data
           </label>
+          <button className="btn ghost theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"}>
+            {theme === "dark"
+              ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+              : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}
+          </button>
           {sess && (
             <>
               <button className="btn ghost alerts-btn" onClick={() => { setDrawer(true); }}>
@@ -105,7 +116,7 @@ export default function App() {
       {demo && sess && (
         <div className="demo-banner" role="status">
           <span className="demo-badge">Demo data</span>
-          <span>Sample breaches of Indian companies, not real results for {sess.identity.value}.</span>
+          <span>Sample results, not your real data.</span>
         </div>
       )}
 
@@ -131,10 +142,7 @@ export default function App() {
           <div className="findings">
             {scan ? (
               <>
-                <Sources scan={scan} demo={demo} onChange={() => runScan()} onDelete={setDeletionFor} onMark={mark} />
-                <NextSteps scan={scan} onMark={mark} onDelete={setDeletionFor} />
-                <Checkers />
-                <Timeline events={scan.timeline} />
+                <Sources scan={scan} onDelete={setDeletionFor} onMark={mark} />
               </>
             ) : (
               <p className="loading-line">{scanning ? "Checking data breaches..." : ""}</p>

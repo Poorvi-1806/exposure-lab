@@ -1,0 +1,1 @@
+{"max_len": 64, "selected": "hybrid_char_cnn+classical", "file": "phishing_char_cnn.onnx", "test_accuracy": 0.866810679447801}

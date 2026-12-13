@@ -1,0 +1,254 @@
+{
+  "task": "Phishing link checker \u2013 deep learning",
+  "dataset": "PhiUSIIL (UCI 967), hosts de-duplicated as in train_phishing.py; website name only",
+  "split": {
+    "train": 151753,
+    "validation": 37656,
+    "test": 29627,
+    "method": "GroupShuffleSplit by registered domain, seed 42"
+  },
+  "input": {
+    "type": "characters of the website name (a-z, 0-9, '.', '-', '_')",
+    "max_len": 64
+  },
+  "architecture": "character embedding 32 \u2192 four parallel 1-D convolutions (widths 2, 3, 4, 5; 96 filters each, ReLU) \u2192 attention pooling + max pooling \u2192 dense 64 \u2192 output; deep ensemble of 1 random starts",
+  "training": {
+    "optimizer": "AdamW lr 0.002, weight decay 1e-4",
+    "loss": "binary cross-entropy, class-balanced",
+    "batch": 256,
+    "max_epochs": 10,
+    "early_stopping": "validation accuracy, patience 2",
+    "protocol": "select on validation with train-only fits, refit on train+validation, test once"
+  },
+  "models": {
+    "char_cnn": {
+      "parameters_per_member": 242210,
+      "members": 1,
+      "best_epochs": [
+        8
+      ],
+      "final_epochs": 8,
+      "single_run_val_accuracy_mean": 0.8921553006161037,
+      "single_run_val_accuracy_std": 0.0,
+      "selection_seconds": 990.0,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.5188,
+          "seconds": 80.9,
+          "val_loss": 0.4061,
+          "val_accuracy": 0.8733
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.4618,
+          "seconds": 83.2,
+          "val_loss": 0.3856,
+          "val_accuracy": 0.8755
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.4459,
+          "seconds": 89.2,
+          "val_loss": 0.3824,
+          "val_accuracy": 0.8838
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.4368,
+          "seconds": 113.5,
+          "val_loss": 0.3798,
+          "val_accuracy": 0.8884
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4284,
+          "seconds": 90.1,
+          "val_loss": 0.3671,
+          "val_accuracy": 0.8832
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.4222,
+          "seconds": 75.3,
+          "val_loss": 0.372,
+          "val_accuracy": 0.8921
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.4167,
+          "seconds": 74.7,
+          "val_loss": 0.3705,
+          "val_accuracy": 0.8892
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.4112,
+          "seconds": 76.6,
+          "val_loss": 0.3689,
+          "val_accuracy": 0.8922
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.4071,
+          "seconds": 81.2,
+          "val_loss": 0.3678,
+          "val_accuracy": 0.8865
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.402,
+          "seconds": 82.3,
+          "val_loss": 0.3641,
+          "val_accuracy": 0.8854
+        }
+      ],
+      "final_fit_seconds": 830.5
+    }
+  },
+  "validation": {
+    "char_cnn": {
+      "accuracy": 0.8921553006161037,
+      "precision": 0.9535088312918725,
+      "recall": 0.8068025652771416,
+      "f1": 0.8740423684128904,
+      "roc_auc": 0.937986982095112,
+      "confusion_matrix": [
+        [
+          19505,
+          687
+        ],
+        [
+          3374,
+          14090
+        ]
+      ],
+      "n": 37656
+    },
+    "classical_char_tfidf_logreg": {
+      "accuracy": 0.8934831102613129,
+      "precision": 0.9580524344569289,
+      "recall": 0.8056000916170407,
+      "f1": 0.8752371768950823,
+      "roc_auc": 0.942455275212291,
+      "confusion_matrix": [
+        [
+          19576,
+          616
+        ],
+        [
+          3395,
+          14069
+        ]
+      ],
+      "n": 37656
+    },
+    "hybrid_char_cnn+classical": {
+      "accuracy": 0.8983163373698747,
+      "precision": 0.9638070617048778,
+      "recall": 0.8112116353641777,
+      "f1": 0.8809501601218792,
+      "roc_auc": 0.9444522233829629,
+      "confusion_matrix": [
+        [
+          19660,
+          532
+        ],
+        [
+          3297,
+          14167
+        ]
+      ],
+      "n": 37656
+    }
+  },
+  "test_all_candidates": {
+    "char_cnn": {
+      "accuracy": 0.8584736895399466,
+      "precision": 0.8700479780671693,
+      "recall": 0.661697247706422,
+      "f1": 0.751702493041985,
+      "roc_auc": 0.8862788493780587,
+      "confusion_matrix": [
+        [
+          19087,
+          948
+        ],
+        [
+          3245,
+          6347
+        ]
+      ],
+      "n": 29627
+    },
+    "classical_char_tfidf_logreg": {
+      "accuracy": 0.8646504877307861,
+      "precision": 0.9086383601756954,
+      "recall": 0.6469974979149291,
+      "f1": 0.7558153696261113,
+      "roc_auc": 0.8954142698151463,
+      "confusion_matrix": [
+        [
+          19411,
+          624
+        ],
+        [
+          3386,
+          6206
+        ]
+      ],
+      "n": 29627
+    },
+    "hybrid_char_cnn+classical": {
+      "accuracy": 0.866810679447801,
+      "precision": 0.9066551426101987,
+      "recall": 0.6561718098415346,
+      "f1": 0.761340268537559,
+      "roc_auc": 0.897235504048066,
+      "confusion_matrix": [
+        [
+          19387,
+          648
+        ],
+        [
+          3298,
+          6294
+        ]
+      ],
+      "n": 29627,
+      "accuracy_95ci": [
+        0.8627603199783981,
+        0.8705235089614203
+      ]
+    }
+  },
+  "selected_model": "hybrid_char_cnn+classical",
+  "test_metrics": {
+    "accuracy": 0.866810679447801,
+    "precision": 0.9066551426101987,
+    "recall": 0.6561718098415346,
+    "f1": 0.761340268537559,
+    "roc_auc": 0.897235504048066,
+    "confusion_matrix": [
+      [
+        19387,
+        648
+      ],
+      [
+        3298,
+        6294
+      ]
+    ],
+    "n": 29627,
+    "accuracy_95ci": [
+      0.8627603199783981,
+      0.8705235089614203
+    ]
+  },
+  "onnx": {
+    "file": "phishing_char_cnn.onnx",
+    "size_kb": 954.3,
+    "max_diff_vs_pytorch": 1.1920928955078125e-07
+  },
+  "minutes": 31.1
+}

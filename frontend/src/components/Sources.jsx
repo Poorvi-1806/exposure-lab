@@ -1,4 +1,7 @@
 import { useState } from "react";
+import NextSteps from "./NextSteps.jsx";
+import Checkers from "./Checkers.jsx";
+import Timeline from "./Timeline.jsx";
 
 const fmtDate = (d) => {
   if (!d) return "";
@@ -11,7 +14,7 @@ function Breaches({ scan, onDelete, onMark }) {
   const src = scan.sources.breaches;
   const items = scan.assessment.breaches;
   if (src.status !== "ok") return <p className="empty">{src.note}</p>;
-  if (!items.length) return <p className="empty">Good news: this address isn't in any known breach. We'll keep checking if monitoring is on.</p>;
+  if (!items.length) return <p className="empty">Good news: no known breaches.</p>;
   return (
     <>
       <p className="source-note">{src.note}</p>
@@ -35,17 +38,15 @@ function Breaches({ scan, onDelete, onMark }) {
                 </div>
                 <span className={`risk-pill ${sev}`}>{sev === "high" ? "High risk" : sev === "mid" ? "Medium risk" : "Lower risk"}</span>
               </div>
-              <p className="explainer">{b.explainer}</p>
-              <ul className="chips" aria-label="Data exposed">
-                {b.data_classes.map((d) => <li key={d} className={b.categories.some((c) => matches(c, d)) ? "hot" : ""}>{d}</li>)}
-              </ul>
+              {b.explainer && <p className="explainer">{b.explainer}</p>}
+              <Chips list={b.data_classes} hot={(d) => b.categories.some((c) => matches(c, d))} />
               {p != null && (
                 <div className="crack">
                   <span className="crack-bar" aria-hidden="true"><span style={{ width: `${Math.max(Math.round(p * 100), 4)}%` }} /></span>
                   <span>
                     {b.weak_password_source === "confirmed"
-                      ? (p >= 0.5 ? "Easy-to-crack storage, confirmed by HIBP" : "Strong storage, confirmed by HIBP")
-                      : `Model estimate: ${Math.round(p * 100)}% chance of easy-to-crack storage`}
+                      ? (p >= 0.5 ? "Password easy to crack (confirmed)" : "Password stored securely (confirmed)")
+                      : `Password ${Math.round(p * 100)}% likely easy to crack (AI estimate)`}
                   </span>
                 </div>
               )}
@@ -55,7 +56,7 @@ function Breaches({ scan, onDelete, onMark }) {
                     ? <button className="btn done" onClick={() => onMark(`password:${b.name}`, false)}>Password changed</button>
                     : <button className="btn" onClick={() => onMark(`password:${b.name}`)}>I've changed it</button>
                 )}
-                <button className="btn" onClick={() => onDelete(b.title)}>Draft a deletion request</button>
+                <button className="btn" onClick={() => onDelete(b.title)}>Ask to delete</button>
               </div>
             </li>
           );
@@ -74,15 +75,29 @@ const matches = (cat, dc) => {
   }[cat];
 };
 
+function Chips({ list, hot }) {
+  const [all, setAll] = useState(false);
+  const sorted = [...list].sort((a, b) => hot(b) - hot(a));
+  const shown = all ? sorted : sorted.slice(0, 5);
+  return (
+    <ul className="chips" aria-label="Data exposed">
+      {shown.map((d) => <li key={d} className={hot(d) ? "hot" : ""}>{d}</li>)}
+      {sorted.length > 5 && (
+        <li className="more"><button className="linkish" onClick={() => setAll(!all)}>{all ? "Less" : `+${sorted.length - 5} more`}</button></li>
+      )}
+    </ul>
+  );
+}
+
 const LEVEL = { high: "High risk", mid: "Medium risk", low: "Lower risk" };
 
-function Threats({ scan }) {
+function Threats({ scan, go }) {
   const list = scan.threats || [];
   const pw = scan.sources.public_web;
-  if (!list.length) return <p className="empty">Nothing leaked that attackers could use against you. We'll keep checking if monitoring is on.</p>;
+  if (!list.length) return <p className="empty">Nothing attackers could use.</p>;
   return (
     <>
-      <p className="source-note">Worked out from the data that leaked about you. Start with the first card.</p>
+      <p className="source-note">Based on what leaked. Start at the top.</p>
       <ul className="bcards">
         {list.map((t) => (
           <li key={t.id} className={`bcard threat sev-${t.level}`}>
@@ -90,7 +105,7 @@ function Threats({ scan }) {
               <div className="bcard-title">
                 <h3>{t.title}</h3>
                 <div className="bcard-meta">
-                  <span>{t.count} breach{t.count > 1 ? "es" : ""}: {t.from.join(", ")}{t.count > t.from.length ? "..." : ""}</span>
+                  <span>From {t.count} breach{t.count > 1 ? "es" : ""}</span>
                 </div>
               </div>
               <span className={`risk-pill ${t.level}`}>{LEVEL[t.level]}</span>
@@ -100,7 +115,7 @@ function Threats({ scan }) {
               {t.fixes.map((f) => (
                 <li key={f.text}>
                   {f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.text}</a>
-                    : f.anchor ? <a href={`#${f.anchor}`}>{f.text}</a> : f.text}
+                    : f.anchor ? <button className="linkish" onClick={() => go(f.anchor === "checkers" ? "check" : "steps")}>{f.text}</button> : f.text}
                 </li>
               ))}
             </ul>
@@ -108,10 +123,10 @@ function Threats({ scan }) {
         ))}
       </ul>
       <div className="help-card">
-        <strong>Already lost money?</strong> Call the national cybercrime helpline <b>1930</b> straight away, or report it on{" "}
-        <a href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">cybercrime.gov.in</a>.
+        <strong>Lost money?</strong> Call <b>1930</b> or report on{" "}
+        <a href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">cybercrime.gov.in</a>. Never share an OTP or PIN.
       </div>
-      <p className="source-note">Paste sites: {pw.pastes.length ? `${pw.pastes.length} found. ` : ""}{pw.paste_note}</p>
+      {pw.pastes.length > 0 && <p className="source-note">Found on {pw.pastes.length} paste site{pw.pastes.length > 1 ? "s" : ""}.</p>}
     </>
   );
 }
@@ -120,21 +135,20 @@ function Threats({ scan }) {
 const ACCESS = [
   {
     id: "google", name: "Apps using your Google account", logo: "G",
-    what: "Sites you signed into with Google, and apps that can read your Gmail, Drive, Photos or contacts.",
+    what: "Sites and apps that can read your Gmail, Drive or contacts.",
     where: "Google Account › Data & privacy › Third-party apps & services",
     url: "https://myaccount.google.com/connections", open: "Open Google",
   },
   {
     id: "facebook", name: "Apps using your Facebook login", logo: "f",
-    what: "Quizzes, games and sites you logged into with Facebook. Old ones can still see your profile.",
+    what: "Old games and sites can still see your profile.",
     where: "Facebook › Settings & privacy › Settings › Apps and websites",
     url: "https://www.facebook.com/", open: "Open Facebook",
   },
   {
     id: "phone", name: "Apps on your phone", logo: "▢",
-    what: "Apps allowed to see your location, contacts, SMS, camera or files.",
-    where: "Android: Settings › Security and privacy › Privacy › Permission manager. iPhone: Settings › Privacy & Security.",
-    note: "Menu names differ a little between phone brands.",
+    what: "Apps that can see your location, contacts or SMS.",
+    where: "Android: Settings › Privacy › Permission manager · iPhone: Settings › Privacy & Security",
   },
 ];
 const ACCESS_KEY = "el-access-done";
@@ -150,9 +164,7 @@ function Apps() {
   return (
     <>
       <p className="source-note">
-        Every app you once allowed in can keep reading your data, even if you stopped using it, and those companies get
-        breached too. Nobody can list these for you from outside, so here are the three places to look. Remove anything you
-        don't recognise or haven't used in a year.
+        Old apps can still read your data. Check these three places and remove what you don't use.
       </p>
       <p className="access-progress"><strong>{count} of {ACCESS.length} checked</strong></p>
       <ul className="access-list">
@@ -178,7 +190,7 @@ function Apps() {
   );
 }
 
-export default function Sources({ scan, onChange, onDelete, onMark }) {
+export default function Sources({ scan, onDelete, onMark }) {
   const [tab, setTab] = useState("breaches");
   const counts = {
     breaches: scan.sources.breaches.count,
@@ -186,24 +198,29 @@ export default function Sources({ scan, onChange, onDelete, onMark }) {
     apps: ACCESS.length,
   };
   const tabs = [
-    ["breaches", "Data breaches", counts.breaches],
-    ["threats", "What attackers can do", counts.threats],
-    ["apps", "Apps with access", counts.apps],
+    ["breaches", "Breaches", counts.breaches],
+    ["threats", "Attacks", counts.threats],
+    ["apps", "App access", counts.apps],
+    ["steps", "Fix it"],
+    ["check", "Scam check"],
   ];
+  const go = (id) => { setTab(id); document.getElementById("findings-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   return (
     <section className="sources">
-      <div className="tabs" role="tablist" aria-label="Where your data was found">
+      <div className="tabs" role="tablist" aria-label="Your results" id="findings-tabs">
         {tabs.map(([id, label, n]) => (
           <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
             className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
-            {label} <span className="count">{n}</span>
+            {label}{n != null && <> <span className="count">{n}</span></>}
           </button>
         ))}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
-        {tab === "breaches" && <Breaches scan={scan} onDelete={onDelete} onMark={onMark} />}
-        {tab === "threats" && <Threats scan={scan} />}
+        {tab === "breaches" && <><Breaches scan={scan} onDelete={onDelete} onMark={onMark} /><Timeline events={scan.timeline} /></>}
+        {tab === "threats" && <Threats scan={scan} go={go} />}
         {tab === "apps" && <Apps />}
+        {tab === "steps" && <NextSteps scan={scan} onMark={onMark} onDelete={onDelete} />}
+        {tab === "check" && <Checkers />}
       </div>
     </section>
   );

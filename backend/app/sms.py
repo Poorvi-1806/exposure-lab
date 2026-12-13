@@ -51,26 +51,37 @@ def red_flags(text: str) -> list[str]:
     low = (text or "").lower()
     out = []
     if any(w in low for w in URGENCY):
-        out.append("It tries to rush you (urgent, final notice, account blocked).")
+        out.append("Rushes you (urgent, blocked).")
     if any(re.search(rf"\b{re.escape(w)}\b", low) for w in REWARD):
-        out.append("It promises a prize, cash or something free.")
+        out.append("Promises a prize or cash.")
     if re.search(r"https?://|www\.|\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd)\b|"
                  r"\b\S+\.(com|in|net|org|biz|info|xyz|top|ly|me|io|co|online|site|link|click)\b", low):
-        out.append("It contains a link. Don't open links in unexpected messages.")
+        out.append("Has a link.")
     if re.search(r"\b(otp|pin|password|cvv|kyc|bank details)\b", low):
-        out.append("It mentions an OTP, PIN, KYC or bank details. Real banks never ask for these by SMS.")
+        out.append("Mentions OTP, PIN, KYC or bank details.")
     if re.search(r"\b\d{5,}\b", low):
-        out.append("It asks you to call or text a long or short-code number.")
+        out.append("Has a long number to call or text.")
     return out
 
 
 def check(text: str) -> dict:
     b = bundle()
     p = float(b["model"].predict_proba([text])[0, 1])
+    model = {"name": b["model_name"], "test_accuracy": round(b["test_metrics"]["accuracy"], 4)}
+    focus = []
+    from . import dl
+    if dl.sms_ready():
+        d = dl.sms_predict(text, p)
+        p, focus = d["p"], d["focus"]
+        model = {"name": d["model"], "test_accuracy": round(dl._cfg("sms_dl.json")["test_accuracy"], 4)}
+    flags = red_flags(text)
     verdict = "likely scam" if p >= 0.8 else "suspicious" if p >= 0.5 else "looks normal"
+    decided_by = "AI model"
+    if verdict == "looks normal" and len(flags) >= 2:      # safety net: two or more warning signs
+        verdict, decided_by = "suspicious", "warning-sign rules"
     return {
-        "scam_probability": round(p, 3), "verdict": verdict, "red_flags": red_flags(text),
-        "note": "Trained on an English SMS collection from the late 2000s; today's scams can look different. "
-                "Never share an OTP, PIN or card number over SMS, whatever the message says.",
-        "model": {"name": b["model_name"], "test_accuracy": round(b["test_metrics"]["accuracy"], 4)},
+        "scam_probability": round(p, 3), "verdict": verdict, "decided_by": decided_by, "red_flags": flags,
+        "note": "Never share an OTP, PIN or card number, whoever asks.",
+        "focus": focus,
+        "model": model,
     }

@@ -135,7 +135,6 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
             ))}
           </ul>
           <p className="fine">
-            Score parts: breaches {a.components.breaches}, paste sites {a.components.public_web} points.{" "}
             <button className="linkish" onClick={onModel}>How it's calculated</button>
           </p>
         </section>
@@ -152,13 +151,13 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
         </div>
         <p className="fine">
           {monitoring
-            ? `We re-check in the background while the server is awake and alert you about anything new. Last check: ${ago(alerts?.last_scan_at)}${alerts?.next_run ? `. Next: ${new Date(alerts.next_run).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}.`
-            : "Turn this on and we'll re-check in the background and alert you when you show up somewhere new."}
+            ? `Last check: ${ago(alerts?.last_scan_at)}${alerts?.next_run ? `. Next: ${new Date(alerts.next_run).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}.`
+            : "Get an alert if you show up somewhere new."}
         </p>
         <div className="row-links">
           <button className="linkish" onClick={onRescan} disabled={scanning}>Scan again</button>
-          {monitoring && <button className="linkish" onClick={runNow} disabled={busy}>Check for new exposures now</button>}
-          {monitoring && demo && <button className="linkish" onClick={simulate} disabled={busy}>Simulate a new exposure (demo)</button>}
+          {monitoring && <button className="linkish" onClick={runNow} disabled={busy}>Check now</button>}
+          {monitoring && demo && <button className="linkish" onClick={simulate} disabled={busy}>Simulate a leak (demo)</button>}
         </div>
       </section>
     </aside>

@@ -1,0 +1,453 @@
+{
+  "task": "Scam message checker \u2013 deep learning",
+  "dataset": "SMS Spam Collection v.1 (UCI 228), duplicates/templates removed as in train_sms.py",
+  "split": {
+    "train": 3595,
+    "validation": 771,
+    "test": 771,
+    "seed": 42
+  },
+  "tokeniser": {
+    "type": "word-level after clean_text()",
+    "vocabulary": 2902,
+    "max_len": 60
+  },
+  "architectures": {
+    "ensembling": "each network is trained from 5 random starts and their probabilities averaged (deep ensemble)",
+    "transformer_encoder": "embedding 64 + learned positions \u2192 2 Transformer encoder blocks (4-head self-attention, feed-forward 128, GELU, LayerNorm, dropout 0.15) \u2192 attention pooling \u2192 linear",
+    "bilstm_attention": "embedding 64 \u2192 bidirectional LSTM (64 per direction) \u2192 attention pooling \u2192 dropout \u2192 linear"
+  },
+  "training": {
+    "optimizer": "AdamW lr 2e-3, weight decay 1e-4",
+    "loss": "binary cross-entropy, class-balanced",
+    "batch": 64,
+    "max_epochs": 20,
+    "early_stopping": "validation accuracy (ties: validation loss), patience 5",
+    "protocol": "select on validation with train-only fits, then refit on train+validation for the best epoch count and score test once (same as the classical model)",
+    "seed": 42
+  },
+  "models": {
+    "transformer_encoder": {
+      "parameters_per_member": 260802,
+      "members": 5,
+      "best_epochs": [
+        5,
+        4,
+        4,
+        9,
+        2
+      ],
+      "final_epochs": 4,
+      "single_run_val_accuracy_mean": 0.9870298313878081,
+      "single_run_val_accuracy_std": 0.002957653502202721,
+      "selection_seconds": 181.2,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.5335,
+          "seconds": 3.2,
+          "val_loss": 0.3085,
+          "val_accuracy": 0.9676
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.2251,
+          "seconds": 3.3,
+          "val_loss": 0.3335,
+          "val_accuracy": 0.9857
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.1229,
+          "seconds": 3.2,
+          "val_loss": 0.3046,
+          "val_accuracy": 0.9559
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.056,
+          "seconds": 3.6,
+          "val_loss": 0.3352,
+          "val_accuracy": 0.9844
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.0189,
+          "seconds": 3.3,
+          "val_loss": 0.4035,
+          "val_accuracy": 0.9896
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.0062,
+          "seconds": 3.2,
+          "val_loss": 0.4072,
+          "val_accuracy": 0.9896
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.0066,
+          "seconds": 3.2,
+          "val_loss": 0.4232,
+          "val_accuracy": 0.9754
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.0156,
+          "seconds": 3.1,
+          "val_loss": 0.4963,
+          "val_accuracy": 0.9844
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.0112,
+          "seconds": 3.2,
+          "val_loss": 0.5324,
+          "val_accuracy": 0.9883
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.0009,
+          "seconds": 3.8,
+          "val_loss": 0.4953,
+          "val_accuracy": 0.9663
+        }
+      ],
+      "final_fit_seconds": 82.1
+    },
+    "bilstm_attention": {
+      "parameters_per_member": 269058,
+      "members": 5,
+      "best_epochs": [
+        8,
+        9,
+        4,
+        9,
+        7
+      ],
+      "final_epochs": 8,
+      "single_run_val_accuracy_mean": 0.9875486381322958,
+      "single_run_val_accuracy_std": 0.0015564202334630295,
+      "selection_seconds": 60.5,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.6017,
+          "seconds": 0.9,
+          "val_loss": 0.3113,
+          "val_accuracy": 0.9754
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.2631,
+          "seconds": 0.9,
+          "val_loss": 0.2872,
+          "val_accuracy": 0.9754
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.158,
+          "seconds": 0.9,
+          "val_loss": 0.2115,
+          "val_accuracy": 0.978
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.0909,
+          "seconds": 0.9,
+          "val_loss": 0.2583,
+          "val_accuracy": 0.9805
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.0459,
+          "seconds": 0.9,
+          "val_loss": 0.2644,
+          "val_accuracy": 0.9844
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.0367,
+          "seconds": 0.9,
+          "val_loss": 0.2799,
+          "val_accuracy": 0.978
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.0125,
+          "seconds": 0.9,
+          "val_loss": 0.3523,
+          "val_accuracy": 0.9818
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.0057,
+          "seconds": 0.9,
+          "val_loss": 0.4331,
+          "val_accuracy": 0.9857
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.0026,
+          "seconds": 0.9,
+          "val_loss": 0.5321,
+          "val_accuracy": 0.9818
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.002,
+          "seconds": 1.0,
+          "val_loss": 0.517,
+          "val_accuracy": 0.9831
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.0018,
+          "seconds": 0.9,
+          "val_loss": 0.5641,
+          "val_accuracy": 0.9818
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.0009,
+          "seconds": 0.9,
+          "val_loss": 0.5468,
+          "val_accuracy": 0.9818
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.001,
+          "seconds": 0.9,
+          "val_loss": 0.5564,
+          "val_accuracy": 0.9818
+        }
+      ],
+      "final_fit_seconds": 42.7
+    }
+  },
+  "validation": {
+    "transformer_encoder": {
+      "accuracy": 0.9883268482490273,
+      "precision": 1.0,
+      "recall": 0.9032258064516129,
+      "f1": 0.9491525423728814,
+      "roc_auc": 0.9934659181019443,
+      "confusion_matrix": [
+        [
+          678,
+          0
+        ],
+        [
+          9,
+          84
+        ]
+      ],
+      "n": 771
+    },
+    "bilstm_attention": {
+      "accuracy": 0.9883268482490273,
+      "precision": 0.9772727272727273,
+      "recall": 0.9247311827956989,
+      "f1": 0.9502762430939227,
+      "roc_auc": 0.9917689599390999,
+      "confusion_matrix": [
+        [
+          676,
+          2
+        ],
+        [
+          7,
+          86
+        ]
+      ],
+      "n": 771
+    },
+    "classical_tfidf_logreg": {
+      "accuracy": 0.9870298313878081,
+      "precision": 0.9770114942528736,
+      "recall": 0.9139784946236559,
+      "f1": 0.9444444444444444,
+      "roc_auc": 0.9901354394645859,
+      "confusion_matrix": [
+        [
+          676,
+          2
+        ],
+        [
+          8,
+          85
+        ]
+      ],
+      "n": 771
+    },
+    "hybrid_transformer_encoder+classical": {
+      "accuracy": 0.9896238651102465,
+      "precision": 1.0,
+      "recall": 0.9139784946236559,
+      "f1": 0.9550561797752809,
+      "roc_auc": 0.9928156817965553,
+      "confusion_matrix": [
+        [
+          678,
+          0
+        ],
+        [
+          8,
+          85
+        ]
+      ],
+      "n": 771
+    },
+    "hybrid_bilstm_attention+classical": {
+      "accuracy": 0.9883268482490273,
+      "precision": 0.9883720930232558,
+      "recall": 0.9139784946236559,
+      "f1": 0.9497206703910615,
+      "roc_auc": 0.9907222380816442,
+      "confusion_matrix": [
+        [
+          677,
+          1
+        ],
+        [
+          8,
+          85
+        ]
+      ],
+      "n": 771
+    }
+  },
+  "test_all_candidates": {
+    "transformer_encoder": {
+      "accuracy": 0.9818417639429312,
+      "precision": 0.9540229885057471,
+      "recall": 0.8924731182795699,
+      "f1": 0.9222222222222223,
+      "roc_auc": 0.9934500586798618,
+      "confusion_matrix": [
+        [
+          674,
+          4
+        ],
+        [
+          10,
+          83
+        ]
+      ],
+      "n": 771
+    },
+    "bilstm_attention": {
+      "accuracy": 0.9870298313878081,
+      "precision": 0.946236559139785,
+      "recall": 0.946236559139785,
+      "f1": 0.946236559139785,
+      "roc_auc": 0.9923874774003236,
+      "confusion_matrix": [
+        [
+          673,
+          5
+        ],
+        [
+          5,
+          88
+        ]
+      ],
+      "n": 771
+    },
+    "classical_tfidf_logreg": {
+      "accuracy": 0.9896238651102465,
+      "precision": 1.0,
+      "recall": 0.9139784946236559,
+      "f1": 0.9550561797752809,
+      "roc_auc": 0.9985885114346433,
+      "confusion_matrix": [
+        [
+          678,
+          0
+        ],
+        [
+          8,
+          85
+        ]
+      ],
+      "n": 771
+    },
+    "hybrid_transformer_encoder+classical": {
+      "accuracy": 0.9909208819714657,
+      "precision": 1.0,
+      "recall": 0.9247311827956989,
+      "f1": 0.9608938547486033,
+      "roc_auc": 0.9977003837980144,
+      "confusion_matrix": [
+        [
+          678,
+          0
+        ],
+        [
+          7,
+          86
+        ]
+      ],
+      "n": 771,
+      "accuracy_95ci": [
+        0.9831387808041504,
+        0.9961089494163424
+      ]
+    },
+    "hybrid_bilstm_attention+classical": {
+      "accuracy": 0.9922178988326849,
+      "precision": 0.978021978021978,
+      "recall": 0.956989247311828,
+      "f1": 0.967391304347826,
+      "roc_auc": 0.9977796809084276,
+      "confusion_matrix": [
+        [
+          676,
+          2
+        ],
+        [
+          4,
+          89
+        ]
+      ],
+      "n": 771
+    }
+  },
+  "selected_model": "hybrid_transformer_encoder+classical",
+  "attention_model": "transformer_encoder",
+  "test_metrics": {
+    "accuracy": 0.9909208819714657,
+    "precision": 1.0,
+    "recall": 0.9247311827956989,
+    "f1": 0.9608938547486033,
+    "roc_auc": 0.9977003837980144,
+    "confusion_matrix": [
+      [
+        678,
+        0
+      ],
+      [
+        7,
+        86
+      ]
+    ],
+    "n": 771,
+    "accuracy_95ci": [
+      0.9831387808041504,
+      0.9961089494163424
+    ]
+  },
+  "onnx": {
+    "transformer_encoder": {
+      "file": "sms_transformer_encoder.onnx",
+      "size_kb": 5425.8,
+      "max_diff_vs_pytorch": 5.960464477539063e-08
+    },
+    "bilstm_attention": {
+      "file": "sms_bilstm_attention.onnx",
+      "size_kb": 5284.5,
+      "max_diff_vs_pytorch": 2.384185791015625e-07
+    }
+  },
+  "minutes": 6.2
+}

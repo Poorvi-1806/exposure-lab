@@ -89,7 +89,7 @@ def _demo_breaches(identity_value: str, extra: list[str] | None = None) -> list[
 def scan_breaches(identity: dict, demo: bool, extra_demo: list[str] | None = None) -> dict:
     if demo:
         return {"mode": "demo", "status": "ok", "items": _demo_breaches(identity["value"], extra_demo),
-                "note": "Sample breaches of Indian companies from the public HIBP catalogue. This is NOT a lookup of your address."}
+                "note": "Sample Indian breaches from HIBP, not a lookup of your address."}
     if not config.HIBP_API_KEY:
         return {"mode": "live", "status": "unavailable", "items": [],
                 "note": "Live breach search needs an HIBP API key (HIBP_API_KEY). Switch on demo data to explore."}

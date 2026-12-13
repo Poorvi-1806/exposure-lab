@@ -25,35 +25,34 @@ export default function NextSteps({ scan, onMark, onDelete }) {
 
   return (
     <section className="steps" id="steps">
-      <h2>What to do next</h2>
       <ol className="step-list">
         <li className={pwBreaches.length && changed === pwBreaches.length ? "complete" : ""}>
           <h3>Change passwords that leaked</h3>
           <p>
             {pwBreaches.length
-              ? `${pwBreaches.length} breach${pwBreaches.length > 1 ? "es" : ""} included passwords. You've marked ${changed} as changed. If you reused any of them elsewhere, change those too.`
-              : "No leaked passwords found for this check."}
+              ? `${changed} of ${pwBreaches.length} leaked passwords changed. Change any you reused too.`
+              : "No leaked passwords."}
           </p>
           <form className="pw-check" onSubmit={check}>
-            <label className="field"><span>Check whether a password has leaked</span>
+            <label className="field"><span>Has a password leaked?</span>
               <input type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Type a password" /></label>
             <button className="btn" disabled={!pw || checking}>{checking ? "Checking..." : "Check password"}</button>
           </form>
-          <p className="fine">Only the first 5 characters of a scrambled version of it are sent, to Pwned Passwords. Your password never leaves this page.</p>
+          <p className="fine">Your password never leaves this page.</p>
           {result && <p className={`pw-result ${result.bad ? "bad" : "ok"}`} role="status">{result.text}</p>}
         </li>
         <li className={a.two_factor_enabled ? "complete" : ""}>
           <h3>Turn on two-step login</h3>
-          <p>After your password, the site also asks for a code from your phone. So a leaked password alone can't get anyone in. Do these four first:</p>
+          <p>A phone code stops anyone who only has your password.</p>
           <TwoStep scan={scan} enabled={a.two_factor_enabled} onMark={onMark} />
         </li>
         <li>
           <h3>Ask companies to delete your data</h3>
-          <p>Use a deletion request for services you no longer use, people-search sites that list you, and apps you've disconnected.</p>
+          <p>For services you no longer use.</p>
           <form className="pw-check" onSubmit={(e) => { e.preventDefault(); if (company.trim()) onDelete(company.trim()); }}>
             <label className="field"><span>Company name</span>
               <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. an old shopping site" /></label>
-            <button className="btn">Draft a deletion request</button>
+            <button className="btn">Draft request</button>
           </form>
         </li>
       </ol>

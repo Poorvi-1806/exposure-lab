@@ -107,6 +107,15 @@ def model_card():
             out[key] = {k: x.get(k) for k in ("task", "dataset", "preprocessing", "selected_model", "test_metrics",
                                               "test_accuracy_95ci", "repeated_cv_5x3_trainval", "baselines_test",
                                               "target_90pct_met")}
+    deep = {}
+    for key, name in (("sms", "sms_dl_metrics.json"), ("phishing", "phishing_dl_metrics.json"), ("breach", "breach_dl_metrics.json")):
+        f = config.BASE_DIR / "ml" / "artifacts" / name
+        if f.exists():
+            x = json.loads(f.read_text())
+            deep[key] = {"selected": x["selected_model"],
+                         "candidates": [{"name": k, "validation": v["accuracy"],
+                                         "test": x["test_all_candidates"][k]["accuracy"]} for k, v in x["validation"].items()]}
+    out["deep"] = deep
     return out
 
 

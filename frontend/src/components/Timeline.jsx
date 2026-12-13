@@ -5,7 +5,7 @@ export default function Timeline({ events }) {
   return (
     <section className="timeline">
       <h2>Your data over time</h2>
-      <p className="source-note">When each company got hold of your details, through a breach or because you connected an app.</p>
+      <p className="source-note">When each company got your details.</p>
       <ol className="years">
         {Object.entries(years).map(([y, evs]) => (
           <li key={y}>

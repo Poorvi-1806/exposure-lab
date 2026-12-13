@@ -62,7 +62,9 @@ def weak_storage(breach: dict) -> tuple[float, str]:
         return float(lab), "confirmed"
     bundle = model_bundle()
     x = np.array([breach_features(breach)])
-    return float(bundle["model"].predict_proba(x)[0, 1]), "model"
+    p = float(bundle["model"].predict_proba(x)[0, 1])
+    from . import dl
+    return dl.breach_adjust(x, p), "model"
 
 
 def _age_years(date_str: str | None) -> float:
@@ -107,24 +109,19 @@ def assess(breaches: list[dict], public: dict, apps: list[dict], done: set[str])
         pts *= _recency(age)
         raw_b += pts
 
-        exposed = ", ".join((b.get("DataClasses") or [])[:6]).lower()
         if p_weak is None:
-            pw_line = "No passwords were in this leak."
-        elif src == "confirmed" and p_weak >= 0.5:
-            pw_line = "Have I Been Pwned reports the passwords were stored in an easy-to-crack way. Treat that old password as known to criminals."
-        elif src == "confirmed":
-            pw_line = "Passwords were stored with a strong method, which slows attackers down - but changing it is still wise."
+            pw_line = ""
+        elif p_weak >= 0.5:
+            pw_line = "Treat this password as known to criminals. Change it wherever you reused it."
         else:
-            pw_line = (f"How the passwords were stored wasn't published. Our model estimates a "
-                       f"{round(p_weak * 100)}% chance they were easy to crack.")
+            pw_line = "Change this password if you reused it elsewhere."
         breach_cards.append({
             "name": b["Name"], "title": b.get("Title", b["Name"]), "domain": b.get("Domain") or "",
             "breach_date": b.get("BreachDate"), "pwn_count": b.get("PwnCount"),
             "data_classes": b.get("DataClasses") or [], "categories": sorted(cats),
             "weak_password_probability": None if p_weak is None else round(p_weak, 3),
             "weak_password_source": src, "points": round(pts, 1),
-            "explainer": f"In {_fmt_month(b.get('BreachDate') or '')}, {b.get('Title', b['Name'])} was breached. "
-                         f"It exposed {exposed}. {pw_line}",
+            "explainer": pw_line,
             "password_changed": f"password:{b['Name']}" in done,
         })
 
@@ -149,10 +146,10 @@ def assess(breaches: list[dict], public: dict, apps: list[dict], done: set[str])
     level = next(name for cut, name in LEVELS if score < cut)
 
     summary = {
-        "Safe": "We found little about you that's out in the open. Keep monitoring switched on.",
-        "Low": "A few of your details are out there, but nothing urgent. A couple of quick fixes will close the gaps.",
-        "Moderate": "Enough of your details are exposed that someone could try to get into your accounts or impersonate you. Work through the steps below.",
-        "High Danger": "Sensitive details like passwords, contact info or financial data are exposed. Change passwords and turn on two-step login today.",
+        "Safe": "Little of your data is exposed.",
+        "Low": "A few details are exposed. A couple of quick fixes will help.",
+        "Moderate": "Enough is exposed to try your accounts. Start with Fix it.",
+        "High Danger": "Passwords or sensitive data are exposed. Act today.",
     }[level]
 
     breach_cards.sort(key=lambda c: -c["points"])
@@ -180,53 +177,46 @@ def timeline(breaches: list[dict], apps: list[dict]) -> list[dict]:
 # Worked out from the leaked data types alone, so it needs no manual input and works in
 # demo and live mode. Fixes point to official Indian services (verified Dec 2026).
 _FIX = {
-    "twofa": {"text": "Turn on two-step login: the guide in \"What to do next\" shows where, for Gmail, WhatsApp, Instagram and Amazon.", "anchor": "steps"},
-    "typeit": {"text": "Type the website address yourself instead of tapping links in emails, even ones that use your name."},
-    "reuse": {"text": "If you reused a leaked password anywhere, change it there today, starting with your email."},
-    "pwcheck": {"text": "Check whether a password has leaked, using the password checker on this page.", "anchor": "steps"},
-    "dnd": {"text": "Block promotional calls and SMS: call or SMS 1909, or use the TRAI DND app.",
+    "twofa": {"text": "Turn on two-step login (Fix it tab).", "anchor": "steps"},
+    "typeit": {"text": "Type website addresses yourself; don't tap email links."},
+    "reuse": {"text": "Change any reused password, starting with your email."},
+    "dnd": {"text": "Block spam: SMS or call 1909.",
             "url": "https://trai.gov.in/faqcategory/unsolicited-commercial-communicationsucc"},
-    "chakshu": {"text": "Report scam calls, SMS and WhatsApp messages on Sanchar Saathi (Chakshu).",
-                "url": "https://www.sancharsaathi.gov.in/"},
-    "truecaller": {"text": "Unlist your number from Truecaller so strangers can't see your name.",
-                   "url": "https://www.truecaller.com/unlisting"},
-    "tafcop": {"text": "See every mobile connection issued in your name, and disconnect any you didn't take, on Sanchar Saathi.",
-               "url": "https://www.sancharsaathi.gov.in/"},
-    "aadhaar": {"text": "Lock your Aadhaar biometrics on myAadhaar or the mAadhaar app.",
-                "url": "https://myaadhaar.uidai.gov.in/"},
-    "credit": {"text": "Check your credit report for loans or cards you never applied for."},
-    "bank": {"text": "Watch your bank and card statements, and tell your bank if anything looks wrong."},
-    "msgcheck": {"text": "Paste suspicious texts or links into the checker on this page before acting on them.", "anchor": "checkers"},
-    "otp": {"text": "Never share an OTP, PIN or card number on a call, SMS or WhatsApp, whoever claims to be asking."},
-    "courier": {"text": "Don't pay or share OTPs for 'failed deliveries' or 'parcel held at customs' calls."},
+    "chakshu": {"text": "Report scam calls on Sanchar Saathi (Chakshu).", "url": "https://www.sancharsaathi.gov.in/"},
+    "tafcop": {"text": "Check SIMs in your name on Sanchar Saathi.", "url": "https://www.sancharsaathi.gov.in/"},
+    "aadhaar": {"text": "Lock Aadhaar biometrics on myAadhaar.", "url": "https://myaadhaar.uidai.gov.in/"},
+    "credit": {"text": "Check your credit report for unknown loans."},
+    "bank": {"text": "Watch statements; report anything odd to your bank."},
+    "msgcheck": {"text": "Test suspicious texts in Scam check.", "anchor": "checkers"},
+    "courier": {"text": "Ignore 'parcel held' calls asking for money or OTPs."},
 }
 
 _SCENARIOS = [
     {"id": "takeover", "title": "Someone logs into your accounts",
-     "what": "Criminals try leaked email-and-password pairs on other sites. If you reused that password, they get in.",
-     "needs": lambda dc: "Passwords" in dc, "fixes": ["reuse", "twofa", "pwcheck"]},
+     "what": "Leaked passwords get tried on your other accounts.",
+     "needs": lambda dc: "Passwords" in dc, "fixes": ["reuse", "twofa"]},
     {"id": "scamcalls", "title": "Scam calls and SMS",
-     "what": "Leaked phone numbers end up on scammers' call lists: fake KYC updates, courier problems, loan offers and 'police' calls.",
-     "needs": lambda dc: "Phone numbers" in dc, "fixes": ["dnd", "chakshu", "truecaller", "msgcheck"]},
+     "what": "Your number lands on scam lists: fake KYC, courier and loan calls.",
+     "needs": lambda dc: "Phone numbers" in dc, "fixes": ["dnd", "chakshu"]},
     {"id": "simswap", "title": "A SIM taken out in your name",
-     "what": "Your number together with your name or date of birth helps fraudsters pass KYC for a new SIM, then receive your OTPs.",
+     "what": "Your number plus name or birth date can get a SIM issued as you.",
      "needs": lambda dc: "Phone numbers" in dc and ({"Names", "Dates of birth", "Government issued IDs"} & dc),
-     "fixes": ["tafcop", "otp"]},
+     "fixes": ["tafcop"]},
     {"id": "identity", "title": "Loans or accounts opened as you",
-     "what": "ID numbers, date of birth and address are what fraudsters need to apply for loans or open accounts in your name.",
+     "what": "ID, birth date and address are enough to apply for loans as you.",
      "needs": lambda dc: bool({"Government issued IDs", "Passport numbers", "Tax numbers"} & dc)
               or {"Dates of birth", "Physical addresses", "Names"} <= dc,
      "fixes": ["aadhaar", "credit"]},
     {"id": "money", "title": "Payment and banking fraud",
-     "what": "Leaked card, bank or investment details make fake calls from 'your bank' far more convincing.",
+     "what": "Bank details make fake 'bank' calls convincing.",
      "needs": lambda dc: any(k in " ".join(dc).lower() for k in ("credit card", "bank account", "financial", "payment")),
-     "fixes": ["bank", "otp"]},
+     "fixes": ["bank"]},
     {"id": "phishing", "title": "Convincing fake emails",
-     "what": "Your name and email let scammers send personal-looking emails that link to fake login pages.",
+     "what": "Your name and email make fake login emails look real.",
      "needs": lambda dc: "Email addresses" in dc, "fixes": ["typeit", "msgcheck"]},
     {"id": "doorstep", "title": "Courier and doorstep scams",
-     "what": "Your home address lets scammers invent believable 'parcel' or 'delivery' problems.",
-     "needs": lambda dc: "Physical addresses" in dc, "fixes": ["courier", "otp"]},
+     "what": "Your address makes fake delivery scams believable.",
+     "needs": lambda dc: "Physical addresses" in dc, "fixes": ["courier"]},
 ]
 
 

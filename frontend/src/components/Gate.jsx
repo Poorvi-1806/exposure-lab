@@ -47,8 +47,8 @@ export default function Gate({ cfg, onVerified }) {
     <main className="gate">
       <div className="gate-copy">
         <h1>See where your details leaked.</h1>
-        <p>One check across data breaches, what attackers could do with your leaked details, and the apps that can still see your data, with a plain-English fix for each.</p>
-        <p className="muted">Verify it's you first. We only scan details you can prove are yours.</p>
+        <p>Find your leaks, see the risk, and fix it.</p>
+        <p className="muted">We only scan details you prove are yours.</p>
       </div>
 
       <div className="slab gate-slab">
@@ -57,7 +57,7 @@ export default function Gate({ cfg, onVerified }) {
 
           <div className="card-head">
             <p className="card-title">Start a private check</p>
-            <p className="card-sub">Takes under a minute</p>
+            <p className="card-sub">Under a minute</p>
           </div>
         {!sent ? (
           <form className="glass-form" onSubmit={send}>
@@ -79,20 +79,20 @@ export default function Gate({ cfg, onVerified }) {
             </label>
             <button className="btn primary" disabled={busy || !value}>{busy ? "Sending..." : "Send me a code"}</button>
             {kind === "phone" && (
-              <p className="hint glass-note">Phone codes run in demo mode: no SMS provider is connected, so the code appears on screen.</p>
+              <p className="hint glass-note">Demo mode: the code appears on screen.</p>
             )}
             {cfg && !cfg.email_delivery && kind === "email" && (
-              <p className="hint glass-note">Email sending isn't set up on this server, so the code will appear on screen (demo mode).</p>
+              <p className="hint glass-note">Demo mode: the code appears on screen.</p>
             )}
           </form>
         ) : (
           <form className="glass-form" onSubmit={verify}>
             <p className="window-addr">{sent.sent_to}</p>
             {sent.delivery === "email" ? (
-              <p className="hint glass-note">We emailed a 6-digit code and a sign-in link. It expires in 10 minutes.</p>
+              <p className="hint glass-note">Code sent. It expires in 10 minutes.</p>
             ) : (
               <div className="demo-code" role="status">
-                <span>Demo mode, no message was sent. Your code is</span>
+                <span>Your demo code</span>
                 <strong>{sent.demo_code}</strong>
               </div>
             )}

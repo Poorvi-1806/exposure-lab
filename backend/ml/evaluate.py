@@ -95,11 +95,99 @@ def eval_breach():
     return score(y[i_te], model.predict_proba(X[i_te])[:, 1]), saved_accuracy("metrics.json")
 
 
+def _deep(cfg_name, metrics_name, scorer):
+    cfg, met = ART / cfg_name, ART / metrics_name
+    if not cfg.exists() or not met.exists():
+        return None, "not trained yet (run the matching ml.train_*_dl script)"
+    c = json.loads(cfg.read_text())
+    res = scorer(c)
+    if res is None:
+        return None, "dataset missing"
+    return res, json.loads(met.read_text())["test_metrics"]["accuracy"]
+
+
+def _hybrid(c, deep_p, classical_p):
+    sel = c["selected"]
+    return (deep_p + classical_p) / 2 if sel.startswith("hybrid_") else classical_p if sel.startswith("classical") else deep_p
+
+
+def eval_sms_deep():
+    from app.dl import encode, word_tokens
+
+    def scorer(c):
+        f = DATA / "SMSSpamCollection"
+        if not f.exists():
+            return None
+        raw = pd.read_csv(f, sep="\t", header=None, names=["label", "text"], quoting=csv.QUOTE_NONE, encoding="utf-8")
+        raw["spam"] = (raw.label == "spam").astype(int)
+        raw["key"] = raw.text.map(template_key)
+        conflicting = raw.groupby("key").spam.nunique()
+        raw = raw[~raw.key.isin(conflicting[conflicting > 1].index)].drop_duplicates("key").reset_index(drop=True)
+        X, y = raw.text.to_numpy(), raw.spam.to_numpy()
+        i_te = three_way(np.arange(len(y)), y)
+        ids = np.array([encode(word_tokens(t), c["vocab"], c["max_len"]) for t in X[i_te]], dtype=np.int64)
+        classical = joblib.load(ART / "sms_model.joblib")["model"].predict_proba(X[i_te])[:, 1]
+        sel = c["selected"]
+        net = sel[len("hybrid_"):].split("+")[0] if sel.startswith("hybrid_") else sel
+        deep = _onnx(c["files"][net], ids) if net in c["files"] else classical
+        return score(y[i_te], _hybrid(c, deep, classical))
+    return _deep("sms_dl.json", "sms_dl_metrics.json", scorer)
+
+
+def eval_phishing_deep():
+    from app.dl import char_vocab, encode_host
+
+    def scorer(c):
+        f = DATA / "PhiUSIIL_Phishing_URL_Dataset.csv"
+        if not f.exists():
+            return None
+        raw = pd.read_csv(f, usecols=["URL", "label"])
+        raw["phishing"] = 1 - raw["label"]
+        raw["host"] = raw.URL.map(host_of)
+        per = raw.groupby("host")["phishing"].agg(["min", "max"])
+        raw = (raw[~raw.host.isin(per.index[per["min"] != per["max"]]) & (raw.host != "")]
+               .drop_duplicates("host").reset_index(drop=True))
+        g = raw.host.map(registered_domain).to_numpy()
+        X, y = raw.URL.to_numpy(), raw.phishing.to_numpy()
+        _, i_tmp = next(GroupShuffleSplit(n_splits=1, test_size=0.30, random_state=SEED).split(X, y, g))
+        _, b = next(GroupShuffleSplit(n_splits=1, test_size=0.50, random_state=SEED).split(X[i_tmp], y[i_tmp], g[i_tmp]))
+        i_te = i_tmp[b]
+        v = char_vocab()
+        ids = np.array([encode_host(h, v, c["max_len"]) for h in raw.host.to_numpy()[i_te]], dtype=np.int64)
+        classical = joblib.load(ART / "phishing_model.joblib")["model"].predict_proba(X[i_te])[:, 1]
+        return score(y[i_te], _hybrid(c, _onnx(c["file"], ids), classical))
+    return _deep("phishing_dl.json", "phishing_dl_metrics.json", scorer)
+
+
+def eval_breach_deep():
+    def scorer(c):
+        data = json.loads((DATA / "hibp_breaches.json").read_text(encoding="utf-8"))
+        pw = [b for b in data if "Passwords" in (b.get("DataClasses") or []) and not b.get("IsFabricated")]
+        known = [(b, storage_label(b.get("Description", ""))) for b in pw]
+        known = [(b, lab) for b, lab in known if lab is not None]
+        X = feature_matrix([b for b, _ in known]).astype(np.float32)
+        y = np.array([lab for _, lab in known])
+        i_te = three_way(np.arange(len(y)), y)
+        classical = joblib.load(ART / "model.joblib")["model"].predict_proba(X[i_te])[:, 1]
+        return score(y[i_te], _hybrid(c, _onnx(c["file"], X[i_te]), classical))
+    return _deep("breach_dl.json", "breach_dl_metrics.json", scorer)
+
+
+def _onnx(file, X):
+    import onnxruntime as ort
+    sess = ort.InferenceSession(str(ART / file), providers=["CPUExecutionProvider"])
+    return np.concatenate([sess.run(["prob"], {"x": X[i:i + 4096]})[0] for i in range(0, len(X), 4096)])
+
+
 def main():
     print("\nExposure Lab: re-scoring saved models on their held-out test sets\n")
     rows = []
-    for name, fn in (("Scam message checker", eval_sms), ("Phishing link checker", eval_phishing),
-                     ("Breach password-storage model", eval_breach)):
+    for name, fn in (("Scam message checker (classical)", eval_sms),
+                     ("Scam message checker (deep learning, in use)", eval_sms_deep),
+                     ("Phishing link checker (classical)", eval_phishing),
+                     ("Phishing link checker (deep learning, in use)", eval_phishing_deep),
+                     ("Breach model (classical)", eval_breach),
+                     ("Breach model (deep learning comparison)", eval_breach_deep)):
         t = time.time()
         try:
             res, saved = fn()
@@ -121,7 +209,7 @@ def main():
     if rows:
         print("Summary")
         for name, acc in rows:
-            print(f"  {name:32s} {acc * 100:6.2f}%   {'meets 90% target' if acc >= 0.90 else 'below 90%'}")
+            print(f"  {name:46s} {acc * 100:6.2f}%   {'meets 90% target' if acc >= 0.90 else 'below 90%'}")
         print()
 
 

@@ -180,6 +180,13 @@ def red_flags(url: str) -> list[str]:
 def check(url: str) -> dict:
     b = bundle()
     p_phish = float(b["model"].predict_proba([url])[0, 1])
+    model = {"name": b["model_name"], "test_accuracy": round(b["test_metrics"]["accuracy"], 4)}
+    focus = None
+    from . import dl
+    if dl.phishing_ready():
+        d = dl.phishing_predict(host_of(url), p_phish)
+        p_phish, focus = d["p"], d["focus"]
+        model = {"name": d["model"], "test_accuracy": round(dl._cfg("phishing_dl.json")["test_accuracy"], 4)}
     known = known_site(url)
     flags = red_flags(url)
     look = lookalike(url)
@@ -198,9 +205,9 @@ def check(url: str) -> dict:
         "phishing_probability": round(p_phish, 3),
         "verdict": verdict,
         "red_flags": flags if not known else
-            [f"This is {known}, which is on our list of well-known sites. Check the spelling letter by letter: look-alikes are common."] + flags,
+            [f"Known site: {known}. Check the spelling closely."] + flags,
         "website": host_of(url),
-        "note": "The score judges the website name only, from the link text; we never open the website. No checker is perfect, "
-                "so if a message pressures you to log in or pay, go to the site yourself instead of clicking.",
-        "model": {"name": b["model_name"], "test_accuracy": round(b["test_metrics"]["accuracy"], 4)},
+        "note": "Judges the website name only. When in doubt, type the address yourself.",
+        "focus": focus,
+        "model": model,
     }
