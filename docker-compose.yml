@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - appdata:/app/data-volume
+    environment:
+      DATABASE_PATH: /app/data-volume/exposure_lab.db
+    restart: unless-stopped
+volumes:
+  appdata:

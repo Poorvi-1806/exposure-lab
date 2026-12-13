@@ -1,0 +1,286 @@
+{
+  "task": "Predict weak (crackable) vs strong password storage from breach metadata",
+  "dataset": {
+    "name": "Have I Been Pwned breach catalogue (API v3 /breaches)",
+    "url": "https://haveibeenpwned.com/api/v3/breaches",
+    "license": "CC BY 4.0 - attribution to haveibeenpwned.com required",
+    "snapshot_latest_added": "2026-12-10T22:12:44Z"
+  },
+  "preprocessing": {
+    "catalogue_breaches": 1061,
+    "with_passwords_non_fabricated": 677,
+    "labelled": 510,
+    "unlabelled_excluded": 167,
+    "weak": 391,
+    "strong": 119,
+    "n_features": 58
+  },
+  "split": {
+    "train": 357,
+    "validation": 76,
+    "test": 77,
+    "seed": 42
+  },
+  "leakage_audit": {
+    "name_overlap_train_test": 0,
+    "name_overlap_train_val": 0,
+    "identical_feature_rows_train_test": 0,
+    "description_used_as_feature": false
+  },
+  "model_selection": {
+    "logistic_regression": {
+      "cv_roc_auc_train": 0.7749455337690632,
+      "best_params": {
+        "logisticregression__C": 0.011526449540315618
+      },
+      "validation": {
+        "accuracy": 0.7368421052631579,
+        "precision": 0.7714285714285715,
+        "recall": 0.9310344827586207,
+        "f1": 0.84375,
+        "roc_auc": 0.6293103448275862,
+        "confusion_matrix": [
+          [
+            2,
+            16
+          ],
+          [
+            4,
+            54
+          ]
+        ],
+        "n": 76
+      },
+      "seconds": 1.1
+    },
+    "random_forest": {
+      "cv_roc_auc_train": 0.785255000990295,
+      "best_params": {
+        "max_depth": 12,
+        "max_features": 0.3,
+        "min_samples_leaf": 4,
+        "n_estimators": 291
+      },
+      "validation": {
+        "accuracy": 0.7368421052631579,
+        "precision": 0.7794117647058824,
+        "recall": 0.9137931034482759,
+        "f1": 0.8412698412698413,
+        "roc_auc": 0.6590038314176245,
+        "confusion_matrix": [
+          [
+            3,
+            15
+          ],
+          [
+            5,
+            53
+          ]
+        ],
+        "n": 76
+      },
+      "seconds": 81.0
+    },
+    "xgboost": {
+      "cv_roc_auc_train": 0.7790210932857992,
+      "best_params": {
+        "colsample_bytree": 0.8861223846483287,
+        "learning_rate": 0.019657448966046126,
+        "max_depth": 4,
+        "min_child_weight": 3,
+        "n_estimators": 180,
+        "subsample": 0.88453678109946
+      },
+      "validation": {
+        "accuracy": 0.5921052631578947,
+        "precision": 0.8461538461538461,
+        "recall": 0.5689655172413793,
+        "f1": 0.6804123711340206,
+        "roc_auc": 0.6379310344827587,
+        "confusion_matrix": [
+          [
+            12,
+            6
+          ],
+          [
+            25,
+            33
+          ]
+        ],
+        "n": 76
+      },
+      "seconds": 9.1
+    },
+    "lightgbm": {
+      "cv_roc_auc_train": 0.7827436125965538,
+      "best_params": {
+        "colsample_bytree": 0.6523068845866853,
+        "learning_rate": 0.013940346079873234,
+        "min_child_samples": 24,
+        "n_estimators": 191,
+        "num_leaves": 18,
+        "subsample": 0.8733054075301833,
+        "subsample_freq": 1
+      },
+      "validation": {
+        "accuracy": 0.6842105263157895,
+        "precision": 0.75,
+        "recall": 0.8793103448275862,
+        "f1": 0.8095238095238095,
+        "roc_auc": 0.6369731800766283,
+        "confusion_matrix": [
+          [
+            1,
+            17
+          ],
+          [
+            7,
+            51
+          ]
+        ],
+        "n": 76
+      },
+      "seconds": 6.5
+    }
+  },
+  "selected_model": "random_forest",
+  "test_metrics": {
+    "accuracy": 0.8441558441558441,
+    "precision": 0.8405797101449275,
+    "recall": 0.9830508474576272,
+    "f1": 0.90625,
+    "roc_auc": 0.9030131826741997,
+    "confusion_matrix": [
+      [
+        7,
+        11
+      ],
+      [
+        1,
+        58
+      ]
+    ],
+    "n": 77
+  },
+  "cv_accuracy_trainval_mean": 0.7667468591285752,
+  "cv_accuracy_trainval_std": 0.01972571563408311,
+  "baselines_test": {
+    "majority_class": {
+      "accuracy": 0.7662337662337663,
+      "precision": 0.7662337662337663,
+      "recall": 1.0,
+      "f1": 0.8676470588235294,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          0,
+          18
+        ],
+        [
+          0,
+          59
+        ]
+      ],
+      "n": 77
+    },
+    "breach_year_only_logreg": {
+      "accuracy": 0.7922077922077922,
+      "precision": 0.8028169014084507,
+      "recall": 0.9661016949152542,
+      "f1": 0.8769230769230769,
+      "roc_auc": 0.8677024482109228,
+      "confusion_matrix": [
+        [
+          4,
+          14
+        ],
+        [
+          2,
+          57
+        ]
+      ],
+      "n": 77
+    }
+  },
+  "repeated_cv_5x5_trainval": {
+    "selected_model": {
+      "accuracy": {
+        "mean": 0.7556535685645549,
+        "std": 0.026023713516163595
+      },
+      "roc_auc": {
+        "mean": 0.7499393077900541,
+        "std": 0.04708927130790371
+      },
+      "f1": {
+        "mean": 0.855592525125238,
+        "std": 0.01782742175207201
+      }
+    },
+    "breach_year_only": {
+      "accuracy": {
+        "mean": 0.7625715049452018,
+        "std": 0.024974658220667828
+      },
+      "roc_auc": {
+        "mean": 0.7414211841226768,
+        "std": 0.05468503786807262
+      },
+      "f1": {
+        "mean": 0.8587985746450896,
+        "std": 0.015329474873623085
+      }
+    }
+  },
+  "permutation_importance_val": [
+    {
+      "feature": "breach_year",
+      "importance": 0.08146551724137933
+    },
+    {
+      "feature": "n_data_classes",
+      "importance": 0.009818007662835271
+    },
+    {
+      "feature": "log_disclosure_lag_days",
+      "importance": 0.004597701149425304
+    },
+    {
+      "feature": "dc_phone_numbers",
+      "importance": 0.004454022988505768
+    },
+    {
+      "feature": "dc_private_messages",
+      "importance": 0.003400383141762481
+    },
+    {
+      "feature": "tld_com",
+      "importance": 0.0032088122605364033
+    },
+    {
+      "feature": "dc_physical_addresses",
+      "importance": 0.00201149425287358
+    },
+    {
+      "feature": "dc_device_information",
+      "importance": 0.0018678160919540054
+    },
+    {
+      "feature": "dc_usernames",
+      "importance": 0.001149425287356337
+    },
+    {
+      "feature": "tld_other",
+      "importance": 0.0005747126436781436
+    },
+    {
+      "feature": "dc_spoken_languages",
+      "importance": 0.0004310344827586188
+    },
+    {
+      "feature": "dc_names",
+      "importance": 0.00023946360153259127
+    }
+  ],
+  "target_90pct_met": false
+}

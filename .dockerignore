@@ -1,0 +1,8 @@
+**/node_modules
+frontend/dist
+**/__pycache__
+.env
+backend/data/*.db
+docs/
+**/.venv
+backend/data/PhiUSIIL_Phishing_URL_Dataset.csv

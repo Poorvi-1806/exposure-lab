@@ -1,0 +1,173 @@
+{
+  "task": "Classify an SMS message as scam/spam or legitimate",
+  "dataset": {
+    "name": "SMS Spam Collection v.1",
+    "authors": "T. A. Almeida, J. M. G\u00f3mez Hidalgo, A. Yamakami (DOCENG'11)",
+    "url": "https://archive.ics.uci.edu/dataset/228",
+    "terms": "Free to use; authors request citation of their paper and page"
+  },
+  "preprocessing": {
+    "messages": 5574,
+    "spam": 747,
+    "ham": 4827,
+    "duplicates_removed": 437,
+    "conflicting_templates_dropped": 0,
+    "unique_messages": 5137,
+    "unique_spam": 620,
+    "unique_ham": 4517
+  },
+  "split": {
+    "train": 3595,
+    "validation": 771,
+    "test": 771,
+    "seed": 42
+  },
+  "leakage_audit": {
+    "template_overlap_train_test": 0,
+    "template_overlap_train_val": 0
+  },
+  "model_selection": {
+    "complement_nb_words": {
+      "validation": {
+        "accuracy": 0.9857328145265889,
+        "precision": 0.9456521739130435,
+        "recall": 0.9354838709677419,
+        "f1": 0.9405405405405406,
+        "roc_auc": 0.9864084752751611,
+        "confusion_matrix": [
+          [
+            673,
+            5
+          ],
+          [
+            6,
+            87
+          ]
+        ],
+        "n": 771
+      },
+      "seconds": 0.2
+    },
+    "logreg_words+chars_C3.0": {
+      "validation": {
+        "accuracy": 0.9870298313878081,
+        "precision": 0.9770114942528736,
+        "recall": 0.9139784946236559,
+        "f1": 0.9444444444444444,
+        "roc_auc": 0.9901354394645859,
+        "confusion_matrix": [
+          [
+            676,
+            2
+          ],
+          [
+            8,
+            85
+          ]
+        ],
+        "n": 771
+      },
+      "seconds": 0.6
+    },
+    "logreg_words+chars_C10.0": {
+      "validation": {
+        "accuracy": 0.9870298313878081,
+        "precision": 0.9770114942528736,
+        "recall": 0.9139784946236559,
+        "f1": 0.9444444444444444,
+        "roc_auc": 0.9906270815491484,
+        "confusion_matrix": [
+          [
+            676,
+            2
+          ],
+          [
+            8,
+            85
+          ]
+        ],
+        "n": 771
+      },
+      "seconds": 0.6
+    },
+    "logreg_words+chars_C30.0": {
+      "validation": {
+        "accuracy": 0.9870298313878081,
+        "precision": 0.9770114942528736,
+        "recall": 0.9139784946236559,
+        "f1": 0.9444444444444444,
+        "roc_auc": 0.9912614584324548,
+        "confusion_matrix": [
+          [
+            676,
+            2
+          ],
+          [
+            8,
+            85
+          ]
+        ],
+        "n": 771
+      },
+      "seconds": 0.6
+    }
+  },
+  "selected_model": "logreg_words+chars_C3.0",
+  "test_metrics": {
+    "accuracy": 0.9896238651102465,
+    "precision": 1.0,
+    "recall": 0.9139784946236559,
+    "f1": 0.9550561797752809,
+    "roc_auc": 0.9985885114346433,
+    "confusion_matrix": [
+      [
+        678,
+        0
+      ],
+      [
+        8,
+        85
+      ]
+    ],
+    "n": 771
+  },
+  "test_accuracy_95ci": [
+    0.9818417639429312,
+    0.9961089494163424
+  ],
+  "repeated_cv_5x3_trainval": {
+    "accuracy": {
+      "mean": 0.9887770499509394,
+      "std": 0.002139961974509525
+    },
+    "f1": {
+      "mean": 0.9527524415998079,
+      "std": 0.009379506038414248
+    },
+    "roc_auc": {
+      "mean": 0.9936099762960822,
+      "std": 0.002797930372404024
+    }
+  },
+  "baselines_test": {
+    "majority_class_not_spam": {
+      "accuracy": 0.8793774319066148,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          678,
+          0
+        ],
+        [
+          93,
+          0
+        ]
+      ],
+      "n": 771
+    }
+  },
+  "target_90pct_met": true
+}

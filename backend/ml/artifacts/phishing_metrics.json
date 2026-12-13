@@ -1,0 +1,223 @@
+{
+  "task": "Predict whether a website name (host) is a phishing site, from the link text only",
+  "dataset": {
+    "name": "PhiUSIIL Phishing URL (Website)",
+    "authors": "A. Prasad, S. Chandra (2024), Computers & Security",
+    "url": "https://archive.ics.uci.edu/dataset/967",
+    "columns_used": [
+      "URL",
+      "label"
+    ]
+  },
+  "preprocessing": {
+    "rows": 235795,
+    "phishing_rows": 100945,
+    "unique_hosts": 219094,
+    "conflicting_hosts_dropped": 58,
+    "training_hosts": 219036,
+    "phishing_hosts": 84244,
+    "legitimate_hosts": 134792,
+    "registered_domains": 173420,
+    "shortcut_rule_accuracy_raw_urls": 0.9896138594965966
+  },
+  "split": {
+    "train": 151753,
+    "validation": 37656,
+    "test": 29627,
+    "method": "GroupShuffleSplit by registered domain",
+    "seed": 42
+  },
+  "leakage_audit": {
+    "group_overlap_train_test": 0,
+    "group_overlap_train_val": 0,
+    "host_overlap_train_test": 0,
+    "uses_scheme_www_or_path": false,
+    "uses_page_content_columns": false
+  },
+  "lexical_features": [
+    "host_length",
+    "dots",
+    "subdomain_count",
+    "hyphens",
+    "digits",
+    "digit_ratio",
+    "is_ip",
+    "tld_length",
+    "punycode",
+    "suspicious_words",
+    "entropy",
+    "longest_label",
+    "vowel_ratio",
+    "label_count"
+  ],
+  "model_selection": {
+    "char_tfidf_logreg_C0.5": {
+      "validation": {
+        "accuracy": 0.8880922031017633,
+        "precision": 0.965434874244766,
+        "recall": 0.7868758589097572,
+        "f1": 0.867057858539971,
+        "roc_auc": 0.9393282969521,
+        "confusion_matrix": [
+          [
+            19700,
+            492
+          ],
+          [
+            3722,
+            13742
+          ]
+        ],
+        "n": 37656
+      },
+      "seconds": 28.0
+    },
+    "char_tfidf_logreg_C2.0": {
+      "validation": {
+        "accuracy": 0.8934831102613129,
+        "precision": 0.9580524344569289,
+        "recall": 0.8056000916170407,
+        "f1": 0.8752371768950823,
+        "roc_auc": 0.942455275212291,
+        "confusion_matrix": [
+          [
+            19576,
+            616
+          ],
+          [
+            3395,
+            14069
+          ]
+        ],
+        "n": 37656
+      },
+      "seconds": 40.6
+    },
+    "char_tfidf_logreg_C8.0": {
+      "validation": {
+        "accuracy": 0.8916507329509241,
+        "precision": 0.9383023316740896,
+        "recall": 0.820316078790655,
+        "f1": 0.8753513381400464,
+        "roc_auc": 0.9398051835680263,
+        "confusion_matrix": [
+          [
+            19250,
+            942
+          ],
+          [
+            3138,
+            14326
+          ]
+        ],
+        "n": 37656
+      },
+      "seconds": 51.3
+    },
+    "lexical_lightgbm_400x31": {
+      "validation": {
+        "accuracy": 0.847753346080306,
+        "precision": 0.942579038708217,
+        "recall": 0.7153000458085204,
+        "f1": 0.8133606797538823,
+        "roc_auc": 0.8873176798996242,
+        "confusion_matrix": [
+          [
+            19431,
+            761
+          ],
+          [
+            4972,
+            12492
+          ]
+        ],
+        "n": 37656
+      },
+      "seconds": 6.4
+    },
+    "lexical_lightgbm_800x63": {
+      "validation": {
+        "accuracy": 0.8486828128319525,
+        "precision": 0.937072808320951,
+        "recall": 0.7222285845167201,
+        "f1": 0.8157418186521795,
+        "roc_auc": 0.8868421544719026,
+        "confusion_matrix": [
+          [
+            19345,
+            847
+          ],
+          [
+            4851,
+            12613
+          ]
+        ],
+        "n": 37656
+      },
+      "seconds": 10.8
+    }
+  },
+  "selected_model": "char_tfidf_logreg_C2.0",
+  "test_metrics": {
+    "accuracy": 0.8646504877307861,
+    "precision": 0.9086383601756954,
+    "recall": 0.6469974979149291,
+    "f1": 0.7558153696261113,
+    "roc_auc": 0.8954142698151463,
+    "confusion_matrix": [
+      [
+        19411,
+        624
+      ],
+      [
+        3386,
+        6206
+      ]
+    ],
+    "n": 29627
+  },
+  "test_accuracy_95ci": [
+    0.8607351402436966,
+    0.8684645762311405
+  ],
+  "baselines_test": {
+    "majority_class": {
+      "accuracy": 0.6762412664123941,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          20035,
+          0
+        ],
+        [
+          9592,
+          0
+        ]
+      ],
+      "n": 29627
+    },
+    "tld_only_logreg": {
+      "accuracy": 0.771762243899146,
+      "precision": 0.83451536643026,
+      "recall": 0.36801501251042534,
+      "f1": 0.5107799160758212,
+      "roc_auc": 0.762030468781384,
+      "confusion_matrix": [
+        [
+          19335,
+          700
+        ],
+        [
+          6062,
+          3530
+        ]
+      ],
+      "n": 29627
+    }
+  },
+  "target_90pct_met": false,
+  "train_seconds_total": 187.2
+}

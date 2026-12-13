@@ -1,0 +1,12 @@
+# Runtime (pinned to the versions the model was trained with, so the .joblib loads cleanly)
+fastapi==0.167.0
+uvicorn[standard]==0.54.0
+apscheduler==3.11.3
+httpx==0.29.0
+pydantic==2.13.5
+numpy==2.5.3
+scipy==1.18.1
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
+joblib==1.6.0
