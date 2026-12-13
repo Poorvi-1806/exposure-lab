@@ -179,7 +179,35 @@ def _onnx(file, X):
     return np.concatenate([sess.run(["prob"], {"x": X[i:i + 4096]})[0] for i in range(0, len(X), 4096)])
 
 
+def _in_use_breach():
+    """The breach model the app actually uses: the deep/hybrid one only if it won on validation."""
+    cfg = ART / "breach_dl.json"
+    if cfg.exists() and not json.loads(cfg.read_text())["selected"].startswith("classical"):
+        return eval_breach_deep
+    return eval_breach
+
+
+def short():
+    print("\nAccuracy of the models the app uses (unseen test data, re-scored now):\n")
+    for name, fn in (("Scam message checker  ", eval_sms_deep if (ART / "sms_dl.json").exists() else eval_sms),
+                     ("Phishing link checker ", eval_phishing_deep if (ART / "phishing_dl.json").exists() else eval_phishing),
+                     ("Breach password model ", _in_use_breach())):
+        try:
+            res, saved = fn()
+        except Exception as exc:  # keep going with the others
+            print(f"  {name}  could not evaluate ({type(exc).__name__}: {exc})")
+            continue
+        if res is None:
+            print(f"  {name}  skipped: {saved}")
+            continue
+        ok = saved is not None and abs(saved - res["accuracy"]) < 1e-9
+        print(f"  {name}  {res['accuracy'] * 100:6.2f}%   {'(matches training report)' if ok else '(DIFFERS from training report)'}")
+    print("\nFor every model and every metric, run:  python -m ml.evaluate --full\n")
+
+
 def main():
+    if "--full" not in sys.argv:
+        return short()
     print("\nExposure Lab: re-scoring saved models on their held-out test sets\n")
     rows = []
     for name, fn in (("Scam message checker (classical)", eval_sms),

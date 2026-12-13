@@ -647,3 +647,7 @@ html { scroll-behavior: smooth; }
 .tabpanel > .timeline { margin-top: 1.6rem; }
 .tabpanel > .timeline h2 { font-size: var(--s-1); }
 .fixes .linkish { text-align: left; font: inherit; }
+
+.acc-list { list-style: none; margin: 0.4rem 0 0.6rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.acc-list li { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.1rem; border-radius: 20px; box-shadow: var(--raise-sm); }
+.acc-num { font-size: 1.9rem; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }

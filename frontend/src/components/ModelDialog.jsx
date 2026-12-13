@@ -9,7 +9,6 @@ const NAMES = {
   "hybrid_char_cnn+classical": "Character CNN + TF-IDF", "hybrid_mlp+classical": "MLP + tree model",
 };
 const nice = (n) => NAMES[n] || n.replace(/^classical_/, "").replace(/_/g, " ");
-const isDeep = (n) => !n.startsWith("classical");
 const TASKS = [["sms", "Scam messages"], ["phishing", "Phishing links"], ["breach", "Password storage"]];
 
 export default function ModelDialog({ onClose }) {
@@ -27,23 +26,19 @@ export default function ModelDialog({ onClose }) {
       </p>
       {m && Object.keys(deep).length > 0 && (
         <>
-          <h3>Deep learning vs classical models</h3>
-          <table className="metrics">
-            <thead><tr><th>Task</th><th>Model</th><th>Validation</th><th>Test</th></tr></thead>
-            <tbody>
-              {TASKS.filter(([k]) => deep[k]).flatMap(([k, label]) =>
-                deep[k].candidates.map((c, i) => (
-                  <tr key={k + c.name} className={c.name === deep[k].selected ? "in-use" : ""}>
-                    <td>{i === 0 ? label : ""}</td>
-                    <td>{nice(c.name)} {isDeep(c.name) && <span className="tag">deep</span>} {c.name === deep[k].selected && <span className="tag use">in use</span>}</td>
-                    <td>{pct(c.validation)}</td><td>{pct(c.test)}</td>
-                  </tr>
-                )))}
-            </tbody>
-          </table>
-          <p className="fine">
-            Picked on validation data; each test score measured once. Reproduce with <code>python -m ml.evaluate</code>.
-          </p>
+          <h3>Accuracy</h3>
+          <ul className="acc-list">
+            {TASKS.filter(([k]) => deep[k] && k !== "breach").map(([k, label]) => {
+              const sel = deep[k].candidates.find((c) => c.name === deep[k].selected);
+              return (
+                <li key={k}>
+                  <span className="acc-num">{pct(sel?.test)}</span>
+                  <span><strong>{label}</strong><br /><span className="fine">{nice(deep[k].selected)}</span></span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="fine">Measured once on unseen test data. Reproduce with <code>python -m ml.evaluate</code>.</p>
         </>
       )}
       {m && (
