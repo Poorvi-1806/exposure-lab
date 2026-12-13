@@ -5,7 +5,7 @@ Run from backend/ (venv active, PyTorch installed):   python -m ml.train_breach_
 Same 58 features and the same 70/15/15 split (seed 42) as ml/train.py. Only 510 labelled breaches
 exist, so this is an honest test of whether a neural network helps on small tabular data.
 The MLP is compared with the saved tree model on VALIDATION (both trained on train only);
-it replaces the tree model in the app only if it wins there.
+it replaces the tree model in the app only if it wins there (on ROC-AUC, the same rule ml/train.py uses).
 """
 from __future__ import annotations
 
@@ -49,7 +49,9 @@ def main():
     val_p[tree_name] = tree.predict_proba(X[i_va])[:, 1]
     val_p["hybrid_mlp+classical"] = (val_p["mlp"] + val_p[tree_name]) / 2
     val = {k: metrics(y[i_va], p) for k, p in val_p.items()}
-    chosen = max(val, key=lambda k: (round(val[k]["accuracy"], 6), val[k]["roc_auc"]))
+    # Same rule as ml/train.py: pick on validation ROC-AUC. With 76 validation breaches, accuracy alone
+    # would reward a network that just predicts "weak" for everything (the majority class).
+    chosen = max(val, key=lambda k: (round(val[k]["roc_auc"], 6), val[k]["accuracy"]))
     print("  validation accuracy:", {k: round(v["accuracy"], 4) for k, v in val.items()}, "→ chosen:", chosen)
 
     i_tv = np.concatenate([i_tr, i_va])
@@ -77,6 +79,7 @@ def main():
                      "early_stopping": "validation accuracy, patience 25", "best_epochs": eps, "final_epochs": final_ep},
         "parameters_per_member": count_params(members[0]),
         "validation": val, "test_all_candidates": test, "selected_model": chosen, "test_metrics": tm, "onnx": onnx,
+        "selection_rule": "validation ROC-AUC (as in ml/train.py)",
         "note": "With only 510 labelled breaches, tree models usually match or beat neural networks on tabular data.",
         "minutes": round((time.time() - t0) / 60, 1),
     }

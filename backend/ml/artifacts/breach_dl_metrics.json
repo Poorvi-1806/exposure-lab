@@ -96,11 +96,7 @@
           59
         ]
       ],
-      "n": 77,
-      "accuracy_95ci": [
-        0.6753246753246753,
-        0.8571428571428571
-      ]
+      "n": 77
     },
     "classical_random_forest": {
       "accuracy": 0.8441558441558441,
@@ -118,7 +114,11 @@
           58
         ]
       ],
-      "n": 77
+      "n": 77,
+      "accuracy_95ci": [
+        0.7662337662337663,
+        0.922077922077922
+      ]
     },
     "hybrid_mlp+classical": {
       "accuracy": 0.7792207792207793,
@@ -139,27 +139,27 @@
       "n": 77
     }
   },
-  "selected_model": "mlp",
+  "selected_model": "classical_random_forest",
   "test_metrics": {
-    "accuracy": 0.7662337662337663,
-    "precision": 0.7662337662337663,
-    "recall": 1.0,
-    "f1": 0.8676470588235294,
-    "roc_auc": 0.6450094161958568,
+    "accuracy": 0.8441558441558441,
+    "precision": 0.8405797101449275,
+    "recall": 0.9830508474576272,
+    "f1": 0.90625,
+    "roc_auc": 0.9030131826741997,
     "confusion_matrix": [
       [
-        0,
-        18
+        7,
+        11
       ],
       [
-        0,
-        59
+        1,
+        58
       ]
     ],
     "n": 77,
     "accuracy_95ci": [
-      0.6753246753246753,
-      0.8571428571428571
+      0.7662337662337663,
+      0.922077922077922
     ]
   },
   "onnx": {
@@ -167,6 +167,7 @@
     "size_kb": 127.4,
     "max_diff_vs_pytorch": 5.960464477539063e-08
   },
+  "selection_rule": "validation ROC-AUC (as in ml/train.py)",
   "note": "With only 510 labelled breaches, tree models usually match or beat neural networks on tabular data.",
-  "minutes": 0.2
+  "minutes": 0.0
 }

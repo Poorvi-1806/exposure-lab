@@ -1,1 +1,1 @@
-{"selected": "mlp", "file": "breach_mlp.onnx", "test_accuracy": 0.7662337662337663}
+{"selected": "classical_random_forest", "file": "breach_mlp.onnx", "test_accuracy": 0.8441558441558441}

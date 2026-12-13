@@ -1,24 +1,37 @@
 # Exposure Lab
 
-Check where your email or phone number has leaked, see how risky it is in plain English, and fix it, all on one screen.
+**AI-Powered Personal Data Exposure Intelligence and Digital Footprint Monitoring System**
+Capstone project, K S Institute of Technology. Team lead: Poorvi R.
+
+**Live demo:** https://exposure-lab.onrender.com (free hosting: the first visit after 15 idle minutes takes about a minute to wake up)
+
+Check where your email or phone number has leaked, see how risky it is in plain English, and fix it, all on one screen. Built for users in India.
 
 * **Verify first.** A 6-digit code or a magic link proves the address is yours before anything is scanned.
-* **Three sources.** Data breaches (Have I Been Pwned), the public web (paste sites, a guided people-search check, self-search links), and connected apps (a timeline of who got your data).
-* **Risk score.** 0–100, with four levels (Safe, Low, Moderate, High Danger), a breakdown of what's exposed (passwords, phone numbers, home addresses, card, bank and ID numbers), and a short explanation for every finding.
-* **Actions.** Change password, turn on two-step login, check a password safely (k-anonymity), and an auto-drafted data deletion request (India DPDP Act, GDPR, CCPA).
+* **Five tabs.**
+  * **Breaches:** from Have I Been Pwned; demo mode shows real breaches of Indian companies, labelled as samples.
+  * **Attacks:** scenarios such as SIM fraud, account takeover and scam calls, worked out from the leaked data, each with fixes from official Indian services (Sanchar Saathi, 1909 DND, myAadhaar, the 1930 helpline).
+  * **App access:** a checklist for Google, Facebook and phone permission settings.
+  * **Fix it:** safe password check (k-anonymity), a two-step login guide for Gmail, WhatsApp, Instagram/Facebook and Amazon, and a DPDP Act 2023 (s.12) deletion request.
+  * **Scam check:** deep learning checkers for messages and links that show what the AI focused on.
+* **Risk score.** 0–100, with four levels (Safe, Low, Moderate, High Danger), a breakdown of what's exposed, and a short explanation for every finding.
+* **Light and dark mode**, and short plain-English text throughout.
 * **Monitoring.** A background re-check on a schedule, with alerts in the app.
-* **Three real ML models, reported honestly (see `AUDIT.md`):**
-  * **Scam message checker:** SMS Spam Collection, ~99% test accuracy.
-  * **Phishing link checker:** PhiUSIIL, ~86.5%, judging website names only.
-  * **Breach password-storage estimator:** HIBP catalogue, ~76%.
+* **Deep learning, compared honestly with classical models (see `AUDIT.md`):**
+  * **Scam message checker:** Transformer encoder (self-attention, trained from scratch in PyTorch) + TF-IDF hybrid, **99.09%** test accuracy on SMS Spam Collection.
+  * **Phishing link checker:** character-level CNN + TF-IDF hybrid, **86.68%** on PhiUSIIL, judging website names only.
+  * **Breach password-storage estimator:** a neural network (MLP) was tried but could not beat the Random Forest on 510 rows; the Random Forest stays (84.42%).
+  * Networks are exported to ONNX and served with onnxruntime, so the server needs no PyTorch. `python -m ml.evaluate` reproduces every number.
 
 ```
 frontend/   React 19 + Vite single-page app
 backend/
   app/      FastAPI: auth, sources, risk engine, monitor, deletion drafts
-  ml/       train.py + artifacts/ (model.joblib, metrics.json, plots)
+  ml/       classical + deep learning training (train*.py, train_*_dl.py), evaluate.py,
+            artifacts/ (.joblib + .onnx models, metrics, plots)
   data/     hibp_breaches.json (CC BY 4.0 snapshot of the HIBP catalogue)
   tests/    end-to-end API tests
+docs/       Exposure_Lab_Project_Report.pdf, Exposure_Lab_Presentation.pptx
 Dockerfile, docker-compose.yml, render.yaml, .env.example
 ```
 
@@ -28,7 +41,8 @@ Dockerfile, docker-compose.yml, render.yaml, .env.example
 # API (from backend/)
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements-train.txt
-uvicorn app.main:app --reload                           # http://localhost:8000
+pip install -r requirements-dl.txt                      # only to retrain the neural networks
+python -m uvicorn app.main:app --reload                           # http://localhost:8000
 
 # UI (from frontend/, in a second terminal)
 npm install
@@ -48,7 +62,7 @@ docker compose up --build   # http://localhost:8000
 
 1. Push this folder to a GitHub repository.
 2. On https://render.com, go to **New → Blueprint** and pick the repo. `render.yaml` creates one free Docker web service.
-3. Set `PUBLIC_BASE_URL` to the URL Render gives you (e.g. `https://exposure-lab.onrender.com`). Optionally add the SMTP and HIBP settings.
+3. Leave the settings empty for demo mode, or add the SMTP and HIBP settings (set `PUBLIC_BASE_URL` to the Render URL if you turn on email).
 4. Open the link. The first build takes a few minutes.
 
 Free-tier limits to know about:

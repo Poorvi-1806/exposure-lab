@@ -60,3 +60,32 @@ Two models were added to meet the 90% accuracy requirement honestly.
 **Real-world checks.** Famous sites (google.com, amazon.in, github.com) were rated suspicious, because the dataset has no major brands among its legitimate sites. A documented known-sites list and a look-alike rule now run before the model; neither changes the measured accuracy. "Rs 50,000" prize scams were missed until "Rs/INR" amounts were tokenised (test accuracy unchanged). A genuine bank OTP SMS is still flagged as a scam, which is a known limitation.
 
 **Reproduction.** `python -m ml.evaluate` re-scores each saved model on its rebuilt test set. Writing it caught a bug: the first version grouped 3 of 219,036 phishing websites differently from training. That produced a different test set and an invalid 90.19%. After the fix, all models reproduce their recorded numbers.
+
+## Later changes (December 2026)
+
+* **India-only focus.** Demo breaches are limited to Indian companies, and deletion letters cite the DPDP Act 2023, section 12. The GDPR and CCPA options were removed.
+* **New "What attackers can do" tab.** It replaced the manual "Public web and listings" tab; the scenarios are derived automatically from the leaked data types.
+* **New "Apps with access" tab.** It replaced the sample connected-apps list and the manual app form.
+* **Two-step login.** Now shown only in "What to do next", as a 4-account guide; the attacker tab links to it.
+* **Mobile layout.** Fixed cards overflowing the screen.
+* **Tests.** 11/11 passing.
+* **Deployment.** Live on Render (Docker, free tier); the code is public on GitHub.
+
+## Deep learning update (December 2026)
+
+Deep networks were trained in PyTorch on exactly the same cleaned data and splits, selected on validation only (models trained on train, early stopping on validation accuracy), refit on train+validation, then scored once on test. They are exported to ONNX (checked against PyTorch to < 1e-4) and served with onnxruntime.
+
+| Task | Candidates (validation → test accuracy) | In use |
+|---|---|---|
+| Scam messages | Transformer encoder 98.83 → 98.18 · BiLSTM 98.83 → 98.70 · TF-IDF LR 98.70 → 98.96 · Transformer hybrid 98.96 → **99.09** · BiLSTM hybrid 98.83 → 99.22 | Transformer + TF-IDF hybrid (99.09%, 95% CI 98.3–99.6, precision 1.000, recall 0.925) |
+| Phishing links | Char CNN 89.22 → 85.85 · TF-IDF 89.35 → 86.47 · hybrid 89.83 → **86.68** | Char CNN + TF-IDF hybrid (86.68%, CI 86.3–87.1) |
+| Breach storage | MLP 76.32 → 76.62 (validation ROC-AUC 0.48, majority class) · Random Forest 73.68 → **84.42** (AUC 0.66) | Random Forest, chosen by validation ROC-AUC like `train.py` |
+
+**Disclosure.** Single SMS networks first scored 97.2–97.8% on test; seed ensembles (5 seeds) were added after seeing that, so the test set influenced one design step. The BiLSTM hybrid's higher test score (99.22%) was not used because selection is by validation.
+
+**Explainability.** Attention-pooling weights drive the "AI focused on" words (SMS) and the highlighted part of a website name (links).
+
+**Safety net.** If the SMS model says "looks normal" but two or more warning signs fire, the verdict becomes "suspicious"; the result says which decided.
+
+**Interface.** Five tabs (Breaches, Attacks, App access, Fix it, Scam check) with no repeated "what to do next" blocks, about a third less on-screen text, light/dark mode, and one accuracy per checker in "How it's calculated".
+
