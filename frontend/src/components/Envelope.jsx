@@ -1,8 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 
 const LEVELS = ["Safe", "Low", "Moderate", "High Danger"];
 const levelKey = (l) => (l || "").toLowerCase().replace(" ", "-");
+
+// Keeps the left panel moving with the page: scrolling the right side also scrolls the
+// left panel, so both reach their bottom together (and their top together on the way up).
+// Scrolling directly over the left panel still scrolls it on its own.
+function useLinkedScroll(ref) {
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 961px)");
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const el = ref.current;
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      if (!el || !wide.matches || dy === 0) return;
+      const panelMax = el.scrollHeight - el.clientHeight;
+      if (panelMax <= 0) return;
+      const pageMax = document.documentElement.scrollHeight - window.innerHeight;
+      if (dy > 0) {
+        const pageLeft = pageMax - (y - dy);
+        const panelLeft = panelMax - el.scrollTop;
+        el.scrollTop += pageLeft > 0 ? (dy * panelLeft) / pageLeft : panelLeft;
+      } else {
+        const pageDone = y - dy;
+        el.scrollTop += pageDone > 0 ? (dy * el.scrollTop) / pageDone : -el.scrollTop;
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [ref]);
+}
 
 function useCountUp(target) {
   const [n, setN] = useState(0);
@@ -57,11 +87,14 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
     } finally { setBusy(false); }
   };
 
+  const panelRef = useRef(null);
+  useLinkedScroll(panelRef);
+
   const bd = Object.fromEntries((a?.breakdown || []).map((b) => [b.key, b]));
   const order = ["passwords", "phone_numbers", "home_address", "financial_ids", "account_secrets", "birth_date"];
 
   return (
-    <aside className={`envelope panel level-${levelKey(a?.level)}`} aria-busy={scanning}>
+    <aside ref={panelRef} className={`envelope panel level-${levelKey(a?.level)}`} aria-busy={scanning}>
       <div className="tint" aria-hidden="true" />
       <div className="window window-id">
         <span className="window-label">{identity.kind === "email" ? "Email checked" : "Phone checked"}</span>

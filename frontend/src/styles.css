@@ -576,19 +576,15 @@ html { scroll-behavior: smooth; }
   .bcard-meta span { border-radius: 14px; }
 }
 
-/* Left panel scrolls on its own when the pointer is over it.
-   It stays sticky, so scrolling the right side still slides it up once the right column ends.
-   When the panel reaches its own end, the scroll carries on to the page. */
+/* Left panel: scrolls on its own when the pointer is over it, and also follows the page
+   (useLinkedScroll in Envelope.jsx), so it reaches its bottom when the right side does.
+   It stays sticky, so it still slides up once the right column ends. */
 @media (min-width: 961px) {
   .workspace > .panel {
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(23, 34, 53, 0.25) transparent;
-    scroll-behavior: smooth;
+    scrollbar-width: none;
   }
-  .workspace > .panel::-webkit-scrollbar { width: 6px; }
-  .workspace > .panel::-webkit-scrollbar-thumb { background: rgba(23, 34, 53, 0.25); border-radius: 999px; }
-  .workspace > .panel::-webkit-scrollbar-track { background: transparent; margin: 28px 0; }
+  .workspace > .panel::-webkit-scrollbar { display: none; }
 }
