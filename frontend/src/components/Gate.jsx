@@ -47,7 +47,7 @@ export default function Gate({ cfg, onVerified }) {
     <main className="gate">
       <div className="gate-copy">
         <h1>See where your details leaked.</h1>
-        <p>One check across data breaches, caller-ID apps like Truecaller, and the apps you've connected, with a plain-English fix for each.</p>
+        <p>One check across data breaches, what attackers could do with your leaked details, and the apps that can still see your data, with a plain-English fix for each.</p>
         <p className="muted">Verify it's you first. We only scan details you can prove are yours.</p>
       </div>
 
