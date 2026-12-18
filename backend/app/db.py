@@ -73,6 +73,11 @@ CREATE TABLE IF NOT EXISTS face_templates (
     created_at REAL NOT NULL,
     fails INTEGER DEFAULT 0
 );
+-- "Delete my face data": face tokens made before this time stop working.
+CREATE TABLE IF NOT EXISTS face_resets (
+    vh TEXT PRIMARY KEY,
+    at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS face_challenges (
     id TEXT PRIMARY KEY,
     identity_id INTEGER NOT NULL,

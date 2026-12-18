@@ -144,8 +144,3 @@ def current_identity(authorization: str = Header(default="")):
     """FastAPI dependency: resolves 'Bearer <token>' to a verified identity (email/phone decrypted)."""
     return identity_from_token(authorization.removeprefix("Bearer ").strip())
 
-
-def is_admin(ident: dict) -> bool:
-    if config.ADMIN_EMAILS:
-        return ident["kind"] == "email" and ident["value"].lower() in config.ADMIN_EMAILS
-    return config.DEMO_OTP          # open demo: no admin list set and no real email delivery

@@ -18,6 +18,13 @@ const STEPS = [
   ["Decide", "Above the pass mark: signed in. Below: try again or use a code"],
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The server-sealed face code lives in this browser so Face Lock survives free-plan server restarts.
+const tokenKey = (v) => `el-face:${(v || "").trim().toLowerCase()}`;
+export const faceToken = {
+  get: (v) => { try { return localStorage.getItem(tokenKey(v)); } catch { return null; } },
+  set: (v, t) => { try { localStorage.setItem(tokenKey(v), t); } catch { /* storage off */ } },
+  clear: (v) => { try { localStorage.removeItem(tokenKey(v)); } catch { /* storage off */ } },
+};
 
 function brightness(video) {
   const c = document.createElement("canvas");
@@ -72,8 +79,9 @@ export default function FaceLock({ mode, identity, onDone, onClose }) {
     await sleep(600);
     let ch;
     try {
-      ch = await api("/face/challenge", { method: "POST", body: mode === "enroll" ? { purpose: "enroll" } : { purpose: "login", kind: identity.kind, value: identity.value } });
-    } catch (e) { return fail("server", e.message); }
+      ch = await api("/face/challenge", { method: "POST", body: mode === "enroll" ? { purpose: "enroll" }
+        : { purpose: "login", kind: identity.kind, value: identity.value, face_token: faceToken.get(identity.value) } });
+    } catch (e) { return fail(e.detail?.code || "server", e.message); }
     setPoses(ch.sequence);
     const frames = [];
     for (const pose of ch.sequence) {
@@ -89,7 +97,8 @@ export default function FaceLock({ mode, identity, onDone, onClose }) {
     stopCamera();
     try {
       if (mode === "enroll") {
-        await api("/face/enroll", { method: "POST", body: { challenge_id: ch.challenge_id, frames, consent: true } });
+        const r = await api("/face/enroll", { method: "POST", body: { challenge_id: ch.challenge_id, frames, consent: true } });
+        if (r.face_token) faceToken.set(identity.value, r.face_token);
         setPhase("ok");
       } else {
         const s = await api("/face/login", { method: "POST", body: { challenge_id: ch.challenge_id, frames } });
@@ -151,10 +160,10 @@ export default function FaceLock({ mode, identity, onDone, onClose }) {
           )}
           {phase === "error" && (
             <div className={`verdict ${code === "too_dark" || code === "blurry" || code === "no_face" ? "warn" : "bad"}`} role="alert">
-              <p className="verdict-line"><strong>{code === "no_match" || code === "locked" ? "That didn't work" : "Let's try that again"}</strong></p>
+              <p className="verdict-line"><strong>{code === "not_set_up" ? "Face Lock isn't set up here" : code === "no_match" || code === "locked" ? "That didn't work" : "Let's try that again"}</strong></p>
               <p className="fine">{msg}</p>
               <div className="row-actions">
-                {code !== "locked" && code !== "camera" && <button className="btn primary" onClick={run}>Try again</button>}
+                {!["locked", "camera", "not_set_up"].includes(code) && <button className="btn primary" onClick={run}>Try again</button>}
                 {mode === "login" && <button className="btn" onClick={close}>Use an email code instead</button>}
               </div>
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
-import FaceLock from "./FaceLock.jsx";
+import FaceLock, { faceToken } from "./FaceLock.jsx";
 
 const LEVELS = ["Safe", "Low", "Moderate", "High Danger"];
 const levelKey = (l) => (l || "").toLowerCase().replace(" ", "-");
@@ -66,6 +66,7 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
   const removeFace = async () => {
     if (!window.confirm("Delete your saved face code? You can set Face Lock up again any time.")) return;
     await api("/face", { method: "DELETE" });
+    faceToken.clear(identity.value);
     onToast("Face data deleted.");
     onMeChange();
   };

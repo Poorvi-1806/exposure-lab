@@ -49,9 +49,9 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5
 # Encryption at rest (crypto.py). Defaults to SECRET_KEY; set its own value to rotate separately.
 DATA_KEY = os.getenv("DATA_KEY") or SECRET_KEY
 
-# Admin role: comma-separated emails. Empty + demo mode = admin view open to every verified
-# user (it only ever shows totals and pseudonymous IDs), clearly labelled in the UI.
-ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+# Admin page: open it at /#admin and enter this key. Empty = admin page turned off.
+# Generate one: python -c "import secrets;print(secrets.token_urlsafe(16))"
+ADMIN_KEY = os.getenv("ADMIN_KEY", "").strip()
 
 # AI Copilot. Free keys: Gemini (Google AI Studio) or Groq (console.groq.com). Optional:
 # with no key the Copilot answers from built-in templates.

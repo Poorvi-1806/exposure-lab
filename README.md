@@ -21,7 +21,7 @@ Check where your email or phone number has leaked, see how risky it is in plain 
 * **Face Lock:** sign in with your laptop camera. YuNet finds the face, SFace (deep CNN) turns it into 128 numbers, compared on the server; a head-turn check stops photos held up to the camera. Only an encrypted face code is stored, never a photo; 3 misses lock it until an email code is used.
 * **Photo check:** finds hidden GPS location and phone details, bystanders' faces and readable Aadhaar (checksum-verified), PAN and phone numbers, then gives a clean copy with all of it removed or blurred.
 * **Scam check from a screenshot:** reads the text from a WhatsApp/SMS screenshot (Tesseract OCR) and runs the same trained models, with "Why? Explain with AI".
-* **Live alerts over WebSockets, PDF report, admin dashboard with audit log and CSV export, encrypted storage of emails, phones and face codes.**
+* **Live alerts over WebSockets, a PDF report that starts with a 'Do these now' checklist, an admin dashboard (secret key, `/#admin`) with audit log and CSV export, encrypted storage of emails, phones and face codes.**
 * **Deep learning, compared honestly with classical models (see `AUDIT.md`):**
   * **Scam message checker:** Transformer encoder (self-attention, trained from scratch in PyTorch) + TF-IDF hybrid, **99.09%** test accuracy on SMS Spam Collection.
   * **Phishing link checker:** character-level CNN + TF-IDF hybrid, **86.68%** on PhiUSIIL, judging website names only.

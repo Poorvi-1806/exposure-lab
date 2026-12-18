@@ -797,7 +797,6 @@ html.lenis, html.lenis body { height: auto; }
 @keyframes drift1 { from { transform: translate(-6%, -4%) scale(1); } to { transform: translate(8%, 6%) scale(1.15); } }
 @keyframes drift2 { from { transform: translate(6%, 4%) scale(1.1); } to { transform: translate(-8%, -6%) scale(0.95); } }
 .gate-stage .gate { position: relative; z-index: 1; }
-.is-gate .gate { min-height: calc(100vh - 190px); }
 
 /* text reveal: words rise out of a mask one after another */
 .word-mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-right: 0.22em; }
@@ -810,30 +809,6 @@ html.lenis, html.lenis body { height: auto; }
 
 /* parallax: the sign-in card tilts with the mouse */
 .gate-slab.tilt { transform: perspective(1000px) rotateX(calc(var(--my) * -7deg)) rotateY(calc(var(--mx) * 9deg)); transition: transform 0.25s ease-out; }
-
-/* marquee: features glide past and pause on hover */
-.marquee { position: relative; z-index: 1; overflow: hidden; padding: 1.2rem 0; margin: 0.5rem 0 1rem;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
-.marquee-track { list-style: none; margin: 0; padding: 0 0.5rem; display: flex; gap: 0.9rem; width: max-content; animation: marquee 32s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-.marquee-track li { flex: none; font-size: 0.9rem; font-weight: 650; padding: 0.65rem 1.15rem; border-radius: 999px; background: var(--bg); box-shadow: var(--raise-sm); white-space: nowrap; }
-@keyframes marquee { to { transform: translateX(-50%); } }
-
-/* horizontal scroll: "How it works" */
-.hiw { position: relative; z-index: 1; height: 260vh; }
-.hiw-sticky { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; gap: 1.8rem; overflow: hidden; }
-.hiw-head { width: min(1120px, 100%); margin: 0 auto; padding: 0 clamp(1rem, 3vw, 2.25rem); box-sizing: border-box; display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
-.hiw-head h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 820; letter-spacing: -0.02em; }
-.hiw-track { list-style: none; margin: 0; display: flex; gap: 1.75rem; padding: 0.6rem clamp(1rem, 6vw, 5rem) 2rem; will-change: transform; }
-.hiw-card { flex: 0 0 min(28rem, 78vw); min-height: 18rem; box-sizing: border-box; border-radius: 36px; padding: 1.9rem; background: var(--bg); box-shadow: var(--raise-lg); display: grid; align-content: space-between; gap: 1.1rem; }
-.hiw-card h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.4rem; }
-.hiw-card p { color: var(--ink-2); line-height: 1.5; }
-.hiw-num { font-size: 4rem; font-weight: 850; line-height: 1; color: var(--ink); }
-.hiw-num.n2 { color: var(--moderate); } .hiw-num.n3 { color: #3A5578; } .hiw-num.n4 { color: var(--safe); }
-[data-theme="dark"] .hiw-num.n3 { color: #9DB4D3; }
-.hiw.flat { height: auto; padding-bottom: 3rem; }
-.hiw.flat .hiw-sticky { position: static; height: auto; }
-.hiw.flat .hiw-track { flex-wrap: wrap; justify-content: center; }
 
 /* sliding tabs: one raised pill moves under the active tab; content slides in from that side */
 .tabs { position: relative; }
@@ -881,8 +856,9 @@ dialog[open] { animation: pop 0.3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes pop { from { transform: scale(0.95) translateY(12px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .blob, .word, .gate-copy p, .marquee-track, .tabpanel, dialog[open] { animation: none !important; }
+  .blob, .word, .gate-copy p, .tabpanel, dialog[open] { animation: none !important; }
   .gate-slab.tilt { transform: none; }
-  .marquee { overflow-x: auto; }
   .tab-pill, .switch-thumb, .theme-toggle svg, .menu-btn span, .menu-panel, .menu-panel > * { transition: none !important; }
 }
+.admin-key { width: min(460px, 100%); margin: 2rem auto; padding: 2rem; display: grid; gap: 1rem; }
+.admin-key h1 { font-size: var(--s-4); }

@@ -28,7 +28,7 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: ADMIN_EMAILS
-        sync: false
+      - key: ADMIN_KEY
+        generateValue: true
       - key: FACE_LOCK_ENABLED
         value: "true"

@@ -10,7 +10,7 @@ import tempfile
 
 os.environ.setdefault("DATABASE_PATH", os.path.join(tempfile.mkdtemp(), "test.db"))
 os.environ["ENABLE_SCHEDULER"] = "false"
-for k in ("SMTP_HOST", "HIBP_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "ADMIN_EMAILS"):
+for k in ("SMTP_HOST", "HIBP_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "ADMIN_KEY"):
     os.environ.pop(k, None)
 
 import cv2  # noqa: E402
@@ -220,6 +220,8 @@ def test_face_lock_end_to_end(client, monkeypatch):
     r = client.post("/api/face/enroll", headers=h, json={"challenge_id": ch["challenge_id"],
                                                          "frames": _frames(img), "consent": True})
     assert r.status_code == 200, r.text
+    token = r.json()["face_token"]
+    assert "face@example.com" not in token, "the face token is encrypted"
     assert client.get("/api/me", headers=h).json()["face"]["enrolled"]
     # sign in with the face
     ch = client.post("/api/face/challenge", json={"purpose": "login", "kind": "email", "value": "face@example.com"}).json()
@@ -228,6 +230,27 @@ def test_face_lock_end_to_end(client, monkeypatch):
     assert r.status_code == 200 and r.json()["token"] and r.json()["score"] >= config.FACE_THRESHOLD
     # challenge can't be replayed
     assert client.post("/api/face/login", json={"challenge_id": ch["challenge_id"], "frames": _frames(img)}).status_code == 400
+    # free-plan restart wipes the database: the browser's face token still signs the user in
+    con = sqlite3.connect(config.DATABASE_PATH)
+    iid = con.execute("SELECT id FROM identities WHERE value=?", (crypto.blind_index("face@example.com"),)).fetchone()[0]
+    for t in ("face_templates", "sessions", "otps"):
+        con.execute(f"DELETE FROM {t} WHERE {'identity_id' if t != 'otps' else 'identity_value'}=?",
+                    (iid if t != "otps" else crypto.blind_index("face@example.com"),))
+    con.execute("DELETE FROM identities WHERE id=?", (iid,))
+    con.commit()
+    no_token = client.post("/api/face/challenge", json={"purpose": "login", "kind": "email", "value": "face@example.com"}).json()
+    r = client.post("/api/face/login", json={"challenge_id": no_token["challenge_id"], "frames": _frames(img)})
+    assert r.json()["detail"]["code"] == "not_set_up"
+    ch = client.post("/api/face/challenge", json={"purpose": "login", "kind": "email", "value": "face@example.com",
+                                                  "face_token": token}).json()
+    monkeypatch.setattr(face, "yaw", staged(ch["sequence"]))
+    r = client.post("/api/face/login", json={"challenge_id": ch["challenge_id"], "frames": _frames(img)})
+    assert r.status_code == 200, r.text
+    h = {"Authorization": f"Bearer {r.json()['token']}"}
+    # someone else's token can't be used for this email
+    bad = client.post("/api/face/challenge", json={"purpose": "login", "kind": "email", "value": "other@example.com",
+                                                   "face_token": token}).json()
+    assert client.post("/api/face/login", json={"challenge_id": bad["challenge_id"], "frames": _frames(img)}).status_code == 400
     # someone else's face: replace the stored code with a different person's (random vector)
     other = np.random.default_rng(0).normal(size=128).astype(np.float32)
     con = sqlite3.connect(config.DATABASE_PATH)
@@ -239,11 +262,18 @@ def test_face_lock_end_to_end(client, monkeypatch):
         r = client.post("/api/face/login", json={"challenge_id": ch["challenge_id"], "frames": _frames(img)})
         assert r.status_code == 400 and r.json()["detail"]["code"] in ("no_match", "locked")
     assert client.get("/api/me", headers=h).json()["face"]["locked"], "3 misses lock Face Lock"
+    assert client.post("/api/face/challenge", json={"purpose": "login", "kind": "email",
+                                                    "value": "face@example.com"}).json()["detail"]["code"] == "locked"
     # an email code unlocks it again, and the user can delete their face data
     h2, _ = login(client, "face@example.com")
     assert not client.get("/api/me", headers=h2).json()["face"]["locked"]
     assert client.delete("/api/face", headers=h2).json()["deleted"]
     assert not client.get("/api/me", headers=h2).json()["face"]["enrolled"]
+    # after "Delete my face data", the old face token no longer works
+    ch = client.post("/api/face/challenge", json={"purpose": "login", "kind": "email", "value": "face@example.com",
+                                                  "face_token": token}).json()
+    r = client.post("/api/face/login", json={"challenge_id": ch["challenge_id"], "frames": _frames(img)})
+    assert r.json()["detail"]["code"] == "not_set_up"
 
 
 def test_face_unknown_email_looks_the_same(client):
@@ -265,15 +295,17 @@ def test_dark_frame_is_rejected():
 
 
 # ------------------------------------------------------------------ admin, audit, report, live alerts
-def test_admin_open_in_demo_and_restricted_when_listed(client, monkeypatch):
+def test_admin_needs_the_admin_key(client, monkeypatch):
     h, _ = login(client, "user@example.com")
-    s = client.get("/api/admin/summary", headers=h).json()
-    assert s["open_demo"] and "scans_24h" in s["stats"] and s["models"]
+    assert client.get("/api/admin/summary", headers=h).status_code == 403, "off when ADMIN_KEY is not set"
+    monkeypatch.setattr(config, "ADMIN_KEY", "s3cret-key")
+    assert client.get("/api/admin/summary", headers=h).status_code == 403, "signed in is not enough"
+    assert client.get("/api/admin/summary", headers={**h, "X-Admin-Key": "wrong"}).status_code == 403
+    s = client.get("/api/admin/summary", headers={**h, "X-Admin-Key": "s3cret-key"}).json()
+    assert "scans_24h" in s["stats"] and s["models"]
     assert all("@" not in r["actor"] for r in s["audit"]), "audit log must not contain emails"
-    monkeypatch.setattr(config, "ADMIN_EMAILS", {"boss@example.com"})
-    assert client.get("/api/admin/summary", headers=h).status_code == 403
-    hb, _ = login(client, "boss@example.com")
-    assert client.get("/api/admin/audit.csv", headers=hb).text.startswith("id,")
+    assert client.get("/api/admin/audit.csv", headers={**h, "X-Admin-Key": "s3cret-key"}).text.startswith("id,")
+    assert "is_admin" not in client.get("/api/me", headers=h).json()
 
 
 def test_report_pdf(client):
@@ -282,6 +314,12 @@ def test_report_pdf(client):
     _scan(client, h)
     r = client.get("/api/report.pdf", headers=h)
     assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    from app import report
+    with sqlite3.connect(config.DATABASE_PATH) as con:
+        import json as _j
+        scan = _j.loads(con.execute("SELECT data FROM scan_cache ORDER BY at DESC LIMIT 1").fetchone()[0])
+    todo = report.action_plan(scan)
+    assert todo and todo[-1]["title"] == "If something goes wrong" and all(t["minutes"] > 0 for t in todo)
     assert b"report@example.com" not in r.content
 
 

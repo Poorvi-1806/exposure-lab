@@ -13,13 +13,14 @@ export const session = {
   },
 };
 
-export async function api(path, { method = "GET", body } = {}) {
+export async function api(path, { method = "GET", body, headers = {} } = {}) {
   const s = session.get();
   const res = await fetch(`/api${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
       ...(s?.token ? { Authorization: `Bearer ${s.token}` } : {}),
+      ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -38,9 +39,9 @@ export async function api(path, { method = "GET", body } = {}) {
 }
 
 // Download a file from an authenticated endpoint (PDF report, CSV export).
-export async function apiDownload(path, filename) {
+export async function apiDownload(path, filename, headers = {}) {
   const s = session.get();
-  const res = await fetch(`/api${path}`, { headers: s?.token ? { Authorization: `Bearer ${s.token}` } : {} });
+  const res = await fetch(`/api${path}`, { headers: { ...(s?.token ? { Authorization: `Bearer ${s.token}` } : {}), ...headers } });
   if (!res.ok) {
     let msg = `Download failed (${res.status})`;
     try { msg = (await res.json()).detail || msg; } catch { /* not JSON */ }

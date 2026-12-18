@@ -44,7 +44,14 @@ export default function App() {
     return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", off); };
   }, [menu]);
   const [live, setLive] = useState(false);
-  const [view, setView] = useState("app");          // "app" | "admin"
+  // The admin page has no button: open it with /#admin (and the secret admin key).
+  const [view, setView] = useState(() => (window.location.hash === "#admin" ? "admin" : "app"));
+  useEffect(() => {
+    const on = () => setView(window.location.hash === "#admin" ? "admin" : "app");
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  const leaveAdmin = () => { history.replaceState(null, "", window.location.pathname); setView("app"); };
   const [lang, setLangState] = useState(() => { try { return localStorage.getItem("el-lang") || "en"; } catch { return "en"; } });
   const setLang = (l) => { setLangState(l); try { localStorage.setItem("el-lang", l); } catch { /* storage off */ } };
   const loadMe = useCallback(() => { if (session.get()) api("/me").then(setMe).catch(() => {}); }, []);
@@ -108,7 +115,11 @@ export default function App() {
   }, [toast]);
 
   const onVerified = (s) => { session.set(s); setSess(s); };
-  const signOut = () => { session.clear(); setSess(null); setScan(null); setAlerts(null); setMe(null); setView("app"); lastAlertId.current = null; };
+  const signOut = () => {
+    session.clear(); setSess(null); setScan(null); setAlerts(null); setMe(null); lastAlertId.current = null;
+    try { sessionStorage.removeItem("el-admin-key"); } catch { /* storage off */ }
+    if (view === "admin") leaveAdmin();
+  };
   const toggleDemo = () => { const d = !demo; setDemo(d); if (sess) runScan(d); };
   const mark = async (action, done = true) => {
     await api("/actions", { method: "POST", body: { action, done } });
@@ -136,7 +147,6 @@ export default function App() {
                 {live ? "Live alerts" : "Alerts: polling"}
               </span>
               <button className="btn ghost wide-only" onClick={download} disabled={!scan}>Report (PDF)</button>
-              {me?.is_admin && <button className="btn ghost wide-only" onClick={() => setView(view === "admin" ? "app" : "admin")}>{view === "admin" ? "Back to app" : "Admin"}</button>}
               <button className="btn ghost alerts-btn" onClick={() => { setDrawer(true); }}>
                 Alerts{alerts?.unread ? <span className="badge">{alerts.unread}</span> : null}
               </button>
@@ -149,7 +159,6 @@ export default function App() {
                 <nav id="main-menu" className={`menu-panel ${menu ? "open" : ""}`} aria-label="Menu" inert={!menu}>
                   <span className={`live-dot ${live ? "on" : ""}`}>{live ? "Live alerts" : "Alerts: polling"}</span>
                   <button className="menu-item" onClick={download} disabled={!scan}>Report (PDF)</button>
-                  {me?.is_admin && <button className="menu-item" onClick={() => { setMenu(false); setView(view === "admin" ? "app" : "admin"); }}>{view === "admin" ? "Back to app" : "Admin"}</button>}
                   <button className="menu-item" onClick={() => { setMenu(false); signOut(); }}>Sign out</button>
                 </nav>
               </div>
@@ -172,7 +181,7 @@ export default function App() {
       {!sess ? (
         <Gate cfg={cfg} onVerified={onVerified} />
       ) : view === "admin" ? (
-        <Admin onBack={() => setView("app")} />
+        <Admin onBack={leaveAdmin} />
       ) : (
         <main className="workspace">
           <Envelope

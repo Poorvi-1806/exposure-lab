@@ -10,6 +10,7 @@ import secrets
 from contextlib import asynccontextmanager
 from typing import Literal
 
+import numpy as np
 from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
@@ -114,6 +115,7 @@ class FaceChallengeIn(BaseModel):
     purpose: Literal["enroll", "login"]
     kind: Literal["email", "phone"] | None = None
     value: str | None = Field(default=None, max_length=254)
+    face_token: str | None = Field(default=None, max_length=8000)
 
 
 class FaceFramesIn(BaseModel):
@@ -215,8 +217,9 @@ def _cache_scan(identity_id: int, mode: str, a: dict, threats: list[dict]) -> No
     data = {
         "at": now(), "mode": mode,
         "assessment": {"score": a["score"], "level": a["level"], "summary": a["summary"],
-                       "breakdown": a["breakdown"], "incomplete": bool(a.get("incomplete"))},
-        "breaches": [{k: b.get(k) for k in ("name", "title", "breach_date", "data_classes",
+                       "breakdown": a["breakdown"], "incomplete": bool(a.get("incomplete")),
+                       "two_factor_enabled": bool(a.get("two_factor_enabled"))},
+        "breaches": [{k: b.get(k) for k in ("name", "title", "domain", "breach_date", "data_classes",
                                             "weak_password_probability", "password_changed")}
                      for b in a["breaches"]],
         "threats": [{"title": t["title"], "what": t["what"], "level": t["level"], "from": t["from"],
@@ -369,8 +372,6 @@ def _face_row(identity_id: int):
 def me(ident: dict = Depends(auth.current_identity)):
     f = _face_row(ident["id"])
     return {"identity": {"kind": ident["kind"], "value": ident["value"]},
-            "is_admin": auth.is_admin(ident),
-            "admin_open_demo": not config.ADMIN_EMAILS and config.DEMO_OTP,
             "face": {"available": face.available(), "enrolled": bool(f),
                      "locked": bool(f and f["fails"] >= config.FACE_MAX_FAILS)},
             "ai_provider": config.llm_provider()}
@@ -459,6 +460,31 @@ def check_photo(body: ImageIn, ident: dict = Depends(auth.current_identity)):
 
 
 # ------------------------------------------------------------------ Face Lock
+# The face code is kept in two places: the server database, and a "face token" in the user's own
+# browser. The token is the face code encrypted and signed with the server's secret key (Fernet), so
+# the browser can't read or change it. On the free plan the database is wiped on every restart; the
+# token lets Face Lock keep working after that, on the browser where it was set up.
+def _face_token(ident: dict, emb) -> str:
+    return crypto.encrypt(json.dumps({"v": 1, "vh": ident["value_hash"], "iat": now(),
+                                      "emb": [round(float(x), 6) for x in emb]}))
+
+
+def _token_embedding(token: str | None, vh: str):
+    if not token:
+        return None
+    try:
+        d = json.loads(crypto.decrypt(token))
+    except (crypto.InvalidToken, ValueError):
+        return None
+    if d.get("v") != 1 or d.get("vh") != vh or len(d.get("emb", [])) != 128:
+        return None
+    with connect() as c:          # turned off ("Delete my face data") after this token was made?
+        r = c.execute("SELECT at FROM face_resets WHERE vh=?", (vh,)).fetchone()
+    if r and d.get("iat", 0) <= r["at"]:
+        return None
+    return np.array(d["emb"], np.float32)
+
+
 def _new_challenge(identity_id: int, purpose: str) -> dict:
     turns = ["left", "right"]
     random.shuffle(turns)
@@ -468,7 +494,7 @@ def _new_challenge(identity_id: int, purpose: str) -> dict:
         c.execute("DELETE FROM face_challenges WHERE expires_at<?", (now() - 600,))
         recent = c.execute("SELECT COUNT(*) FROM face_challenges WHERE identity_id=? AND expires_at>?",
                            (identity_id, now() + 120 - 600)).fetchone()[0]
-        if identity_id and recent >= 8:
+        if identity_id and recent >= 15:
             raise HTTPException(429, "Too many Face Lock attempts. Wait 10 minutes or use an email code.")
         c.execute("INSERT INTO face_challenges(id,identity_id,purpose,seq,expires_at) VALUES(?,?,?,?,?)",
                   (cid, identity_id, purpose, json.dumps(seq), now() + 120))
@@ -479,7 +505,7 @@ def _take_challenge(cid: str, purpose: str) -> tuple[int, list[str]]:
     with connect() as c:
         ch = c.execute("SELECT * FROM face_challenges WHERE id=? AND purpose=?", (cid, purpose)).fetchone()
         if not ch or ch["used"] or ch["expires_at"] < now():
-            raise HTTPException(400, "This check has expired. Please start again.")
+            raise HTTPException(400, {"code": "expired", "message": "This check has expired. Please start again."})
         c.execute("UPDATE face_challenges SET used=1 WHERE id=?", (cid,))
     return ch["identity_id"], json.loads(ch["seq"])
 
@@ -493,10 +519,28 @@ def face_challenge(body: FaceChallengeIn, authorization: str = Header(default=""
         return _new_challenge(ident["id"], "enroll")
     if not body.kind or not body.value:
         raise HTTPException(422, "Enter your email first.")
-    ident = auth.find_identity(body.kind, body.value)
-    f = _face_row(ident["id"]) if ident else None
-    # Same answer whether or not the email exists or has Face Lock: no account guessing.
-    target = ident["id"] if f and f["fails"] < config.FACE_MAX_FAILS else 0
+    value = auth.normalise(body.kind, body.value)
+    vh = crypto.blind_index(value)
+    token_emb = _token_embedding(body.face_token, vh)
+    with connect() as c:
+        row = c.execute("SELECT id FROM identities WHERE value=?", (vh,)).fetchone()
+        if token_emb is not None and not row:          # server was restarted: bring the identity back
+            c.execute("INSERT OR IGNORE INTO identities(kind,value,value_enc) VALUES(?,?,?)",
+                      (body.kind, vh, crypto.encrypt(value)))
+            row = c.execute("SELECT id FROM identities WHERE value=?", (vh,)).fetchone()
+        target = 0
+        if row:
+            f = c.execute("SELECT fails FROM face_templates WHERE identity_id=?", (row["id"],)).fetchone()
+            if f is None and token_emb is not None:     # ...and its saved face code
+                c.execute("INSERT INTO face_templates(identity_id,emb_enc,created_at,fails) VALUES(?,?,?,0)",
+                          (row["id"], crypto.encrypt_bytes(face.pack(token_emb)), now()))
+                f = {"fails": 0}
+            if f is not None:
+                if f["fails"] >= config.FACE_MAX_FAILS:
+                    raise HTTPException(429, {"code": "locked", "message":
+                                              "Face Lock is locked after 3 misses. Sign in with an email code to unlock it."})
+                target = row["id"]
+    # Unknown email or no Face Lock: same kind of answer as a real one, so accounts can't be guessed.
     return _new_challenge(target, "login")
 
 
@@ -506,7 +550,7 @@ def face_enroll(body: FaceFramesIn, ident: dict = Depends(auth.current_identity)
         raise HTTPException(422, "Please tick the consent box first.")
     owner, seq = _take_challenge(body.challenge_id, "enroll")
     if owner != ident["id"]:
-        raise HTTPException(400, "This check has expired. Please start again.")
+        raise HTTPException(400, {"code": "expired", "message": "This check has expired. Please start again."})
     try:
         emb = face.check_attempt(body.frames, seq)
     except face.FaceError as e:
@@ -516,21 +560,22 @@ def face_enroll(body: FaceFramesIn, ident: dict = Depends(auth.current_identity)
         c.execute("INSERT OR REPLACE INTO face_templates(identity_id,emb_enc,created_at,fails) VALUES(?,?,?,0)",
                   (ident["id"], crypto.encrypt_bytes(face.pack(emb)), now()))
     audit.log(ident, "Face Lock set up (consent given)", "face code saved, encrypted")
-    return {"enrolled": True}
+    return {"enrolled": True, "face_token": _face_token(ident, emb)}
 
 
 @app.post("/api/face/login")
 def face_login(body: FaceFramesIn):
     owner, seq = _take_challenge(body.challenge_id, "login")
-    generic = "Face Lock didn't recognise you. Try again, or use an email code."
     if not owner:
-        audit.log_actor("anonymous", "Face Lock sign-in", "refused (not set up or locked)")
-        raise HTTPException(400, {"code": "no_match", "message": generic})
+        audit.log_actor("anonymous", "Face Lock sign-in", "refused (not set up)")
+        raise HTTPException(400, {"code": "not_set_up", "message":
+                                  "Face Lock isn't set up for this email on this browser. "
+                                  "Sign in with an email code, then choose Set up Face Lock."})
     with connect() as c:
         ident = identity_dict(c.execute("SELECT * FROM identities WHERE id=?", (owner,)).fetchone())
     f = _face_row(owner)
     if not f or f["fails"] >= config.FACE_MAX_FAILS:
-        raise HTTPException(400, {"code": "locked", "message": "Too many tries. Use an email code; it unlocks Face Lock again."})
+        raise HTTPException(429, {"code": "locked", "message": "Face Lock is locked after 3 misses. Sign in with an email code to unlock it."})
     try:
         emb = face.check_attempt(body.frames, seq)
     except face.FaceError as e:
@@ -547,7 +592,9 @@ def face_login(body: FaceFramesIn):
             left = config.FACE_MAX_FAILS - c.execute("SELECT fails FROM face_templates WHERE identity_id=?",
                                                      (owner,)).fetchone()[0]
         audit.log(ident, "Face Lock sign-in", f"no match (try {config.FACE_MAX_FAILS - left} of {config.FACE_MAX_FAILS})")
-        raise HTTPException(400, {"code": "no_match", "message": generic, "tries_left": max(left, 0)})
+        raise HTTPException(400, {"code": "no_match", "tries_left": max(left, 0), "message":
+                                  "That face didn't match. Look straight at the camera in good light and try again, "
+                                  "or use an email code."})
     with connect() as c:
         c.execute("UPDATE face_templates SET fails=0 WHERE identity_id=?", (owner,))
         sess = auth.issue_session(c, owner)
@@ -559,8 +606,9 @@ def face_login(body: FaceFramesIn):
 def face_delete(ident: dict = Depends(auth.current_identity)):
     with connect() as c:
         n = c.execute("DELETE FROM face_templates WHERE identity_id=?", (ident["id"],)).rowcount
+        c.execute("INSERT OR REPLACE INTO face_resets(vh,at) VALUES(?,?)", (ident["value_hash"], now()))
     audit.log(ident, "Face data deleted", "deleted" if n else "nothing stored")
-    return {"deleted": bool(n)}
+    return {"deleted": True}
 
 
 # ------------------------------------------------------------------ PDF report
@@ -576,9 +624,22 @@ def report_pdf(ident: dict = Depends(auth.current_identity)):
 
 
 # ------------------------------------------------------------------ admin (role-based)
-def admin_identity(ident: dict = Depends(auth.current_identity)) -> dict:
-    if not auth.is_admin(ident):
-        raise HTTPException(403, "Admins only.")
+_admin_misses: dict[int, list[float]] = {}
+
+
+def admin_identity(ident: dict = Depends(auth.current_identity),
+                   x_admin_key: str = Header(default="")) -> dict:
+    """Admin = signed in AND knows ADMIN_KEY (set only on the server). An email alone isn't enough:
+    in demo mode anyone can see the sign-in code for any email."""
+    if not config.ADMIN_KEY:
+        raise HTTPException(403, "The admin page is turned off. Set ADMIN_KEY on the server to use it.")
+    misses = [t for t in _admin_misses.get(ident["id"], []) if t > now() - 600]
+    if len(misses) >= 5:
+        raise HTTPException(429, "Too many wrong admin keys. Try again in 10 minutes.")
+    if not secrets.compare_digest(x_admin_key.encode(), config.ADMIN_KEY.encode()):
+        _admin_misses[ident["id"]] = misses + [now()]
+        audit.log(ident, "Admin key", "wrong key")
+        raise HTTPException(403, "That admin key isn't right.")
     return ident
 
 
@@ -637,8 +698,7 @@ def admin_summary(ident: dict = Depends(admin_identity)):
             "ai_template_share": round(ai_tpl / ai_total, 3) if ai_total else None,
         }
     audit.log(ident, "Viewed admin dashboard", "")
-    return {"stats": stats, "audit": audit.recent(50), "models": _models_table(),
-            "open_demo": not config.ADMIN_EMAILS}
+    return {"stats": stats, "audit": audit.recent(50), "models": _models_table()}
 
 
 @app.get("/api/admin/audit.csv")

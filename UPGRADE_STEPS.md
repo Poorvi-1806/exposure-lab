@@ -91,7 +91,7 @@ git push
 ```
 Render rebuilds automatically (about 5 minutes; the first build is longer because it installs Tesseract).
 On Render, open the service → **Environment** → add `GEMINI_API_KEY` with your key → **Save**.
-Optional: add `ADMIN_EMAILS` with your email so only you can open the admin page.
+Admin page: Render creates a secret `ADMIN_KEY` automatically (Environment page, click the eye icon to see it). Open `https://exposure-lab.onrender.com/#admin`, sign in, and type that key.
 
 ## 8. Optional: Tesseract on Windows (screenshot and photo text reading on your laptop)
 

@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import FaceLock from "./FaceLock.jsx";
-import HowItWorks from "./HowItWorks.jsx";
 import { useReducedMotion } from "../motion.js";
 
 const HEADLINE = "See where your details leaked.";
-const MARQUEE = ["Face Lock", "AI explanations in 3 languages", "Photo check", "Scam check from a screenshot",
-  "DPDP Act 2023 deletion letters", "Live alerts", "Encrypted storage"];
 
 export default function Gate({ cfg, onVerified }) {
   const [kind, setKind] = useState("email");
@@ -159,12 +156,6 @@ export default function Gate({ cfg, onVerified }) {
         </div>
       </div>
     </main>
-    <div className="marquee" aria-label="Features">
-      <ul className="marquee-track">
-        {[...MARQUEE, ...MARQUEE].map((m, i) => <li key={i} aria-hidden={i >= MARQUEE.length}>{m}</li>)}
-      </ul>
-    </div>
-    <HowItWorks />
     </div>
   );
 }
