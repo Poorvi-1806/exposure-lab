@@ -205,8 +205,8 @@ export default function Sources({ scan, onDelete, onMark, lang, setLang }) {
     ["apps", "App access", counts.apps],
     ["steps", "Fix it"],
     ["check", "Scam check"],
-    ["photo", "Photo check", null, true],
-    ["ai", "Ask AI", null, true],
+    ["photo", "Photo check"],
+    ["ai", "Ask AI"],
   ];
   const [dir, setDir] = useState("right");
   const tabsRef = useRef(null);
@@ -223,7 +223,8 @@ export default function Sources({ scan, onDelete, onMark, lang, setLang }) {
       const btn = tabsRef.current?.querySelector(`#tab-${tab}`);
       if (btn && pillRef.current) {
         pillRef.current.style.width = `${btn.offsetWidth}px`;
-        pillRef.current.style.transform = `translateX(${btn.offsetLeft}px)`;
+        pillRef.current.style.height = `${btn.offsetHeight}px`;
+        pillRef.current.style.transform = `translate(${btn.offsetLeft}px, ${btn.offsetTop}px)`;
       }
     };
     place();
@@ -234,10 +235,10 @@ export default function Sources({ scan, onDelete, onMark, lang, setLang }) {
     <section className="sources">
       <div className="tabs" role="tablist" aria-label="Your results" id="findings-tabs" ref={tabsRef}>
         <span className="tab-pill" ref={pillRef} aria-hidden="true" />
-        {tabs.map(([id, label, n, isNew]) => (
+        {tabs.map(([id, label, n]) => (
           <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
             className={tab === id ? "active" : ""} onClick={() => pick(id)}>
-            {label}{n != null && <> <span className="count">{n}</span></>}{isNew && <span className="new-pill">new</span>}
+            {label}{n != null && <> <span className="count">{n}</span></>}
           </button>
         ))}
       </div>

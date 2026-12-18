@@ -850,8 +850,8 @@ body, .shell, .slab, .sources, .panel { transition: background-color 0.5s, color
 @media (max-width: 960px) { .wide-only { display: none !important; } .narrow-only { display: block; } }
 
 /* report preview */
-.report-dialog { width: min(900px, calc(100vw - 2rem)); }
-.report-frame { width: 100%; height: min(72vh, 900px); border: 0; border-radius: 14px; background: #fff; box-shadow: var(--raise-sm); }
+.report-dialog { width: min(1000px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); }
+.report-frame { width: 100%; height: calc(100vh - 15rem); min-height: 420px; border: 0; border-radius: 14px; background: #fff; box-shadow: var(--raise-sm); }
 dialog[open] { animation: pop 0.3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes pop { from { transform: scale(0.95) translateY(12px); opacity: 0; } }
 
@@ -862,3 +862,9 @@ dialog[open] { animation: pop 0.3s cubic-bezier(.2, .8, .2, 1); }
 }
 .admin-key { width: min(460px, 100%); margin: 2rem auto; padding: 2rem; display: grid; gap: 1rem; }
 .admin-key h1 { font-size: var(--s-4); }
+
+/* All tabs stay visible: they wrap onto a second row instead of hiding off the edge. */
+.tabs, .tabs { flex-wrap: wrap; overflow: visible; width: auto; max-width: none; border-radius: 26px; }
+.tabs button { flex: 0 0 auto; white-space: nowrap; }
+.tab-pill { top: 0; bottom: auto; height: 0; }
+@media (max-width: 640px) { .tabs { margin: 1rem 0.75rem 0; } .tabs button { padding: 0.55rem 0.75rem; } }
