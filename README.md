@@ -17,6 +17,11 @@ Check where your email or phone number has leaked, see how risky it is in plain 
 * **Risk score.** 0–100, with four levels (Safe, Low, Moderate, High Danger), a breakdown of what's exposed, and a short explanation for every finding.
 * **Light and dark mode**, and short plain-English text throughout.
 * **Monitoring.** A background re-check on a schedule, with alerts in the app.
+* **AI Copilot ("Ask AI" tab):** a personal plan and answers to your questions in English, हिन्दी or ಕನ್ನಡ, written by a free LLM (Gemini or Groq) from your own results and official Indian guidance only. Every step cites a source; emails and phone numbers are removed before anything is sent; with no key it answers from built-in templates.
+* **Face Lock:** sign in with your laptop camera. YuNet finds the face, SFace (deep CNN) turns it into 128 numbers, compared on the server; a head-turn check stops photos held up to the camera. Only an encrypted face code is stored, never a photo; 3 misses lock it until an email code is used.
+* **Photo check:** finds hidden GPS location and phone details, bystanders' faces and readable Aadhaar (checksum-verified), PAN and phone numbers, then gives a clean copy with all of it removed or blurred.
+* **Scam check from a screenshot:** reads the text from a WhatsApp/SMS screenshot (Tesseract OCR) and runs the same trained models, with "Why? Explain with AI".
+* **Live alerts over WebSockets, PDF report, admin dashboard with audit log and CSV export, encrypted storage of emails, phones and face codes.**
 * **Deep learning, compared honestly with classical models (see `AUDIT.md`):**
   * **Scam message checker:** Transformer encoder (self-attention, trained from scratch in PyTorch) + TF-IDF hybrid, **99.09%** test accuracy on SMS Spam Collection.
   * **Phishing link checker:** character-level CNN + TF-IDF hybrid, **86.68%** on PhiUSIIL, judging website names only.
@@ -26,7 +31,8 @@ Check where your email or phone number has leaked, see how risky it is in plain 
 ```
 frontend/   React 19 + Vite single-page app
 backend/
-  app/      FastAPI: auth, sources, risk engine, monitor, deletion drafts
+  app/      FastAPI: auth, sources, risk engine, monitor, deletion drafts,
+            crypto, audit, hub (WebSockets), copilot + kb + llm, face, photo, idcard, report
   ml/       classical + deep learning training (train*.py, train_*_dl.py), evaluate.py,
             artifacts/ (.joblib + .onnx models, metrics, plots)
   data/     hibp_breaches.json (CC BY 4.0 snapshot of the HIBP catalogue)
@@ -92,6 +98,20 @@ python -m ml.train_phishing     # ~3-5 minutes
 ```
 
 Trained models are written to `ml/artifacts/`. Without them, the two check boxes in the app show a "not trained yet" message.
+
+## Upgrade: new commands
+
+```bash
+cd backend
+python -m ml.eval_face_lfw        # Face Lock accuracy on LFW (downloads ~180 MB once, ~5-10 min)
+python -m ml.eval_copilot         # AI Copilot behaviour check (40 questions; uses your AI key if set)
+# optional ID-card detector for Photo check (needs requirements-dl.txt and the MIDV-2020 photos):
+python -m ml.prepare_idcard_data --midv "D:/MIDV2020" --negatives "D:/everyday_photos"
+python -m ml.train_idcard
+```
+
+Free AI key (optional): put `GEMINI_API_KEY` (Google AI Studio) or `GROQ_API_KEY` in `.env` locally and on Render's Environment page.
+Screenshot and photo text reading needs Tesseract OCR: it is installed in the Docker image; on Windows install it from the UB Mannheim build and set `TESSERACT_CMD` if it isn't on PATH. Without it, those two features say so instead of failing.
 
 ## Proof of accuracy
 

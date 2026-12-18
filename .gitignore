@@ -10,3 +10,5 @@ backend/data/PhiUSIIL_Phishing_URL_Dataset.csv
 **/.venv/
 *.pyc
 backend/.pytest_cache/
+backend/data/lfw/
+backend/data/idcard/

@@ -1,0 +1,575 @@
+{
+  "provider": "templates",
+  "questions": 40,
+  "ai_answers": 0,
+  "topic_accuracy": 1.0,
+  "on_topic_answered": 30,
+  "citation_rate": 1.0,
+  "relevance_rate": 1.0,
+  "prompts_sent_to_ai": 0,
+  "prompts_with_personal_numbers": 0,
+  "redaction_check_on_questions": true,
+  "avg_seconds": 0.0,
+  "summary": "templates: topic 40/40, relevant source 30/30, personal numbers sent to AI: 0",
+  "note": "40 questions and their expected sources were written by the same team that wrote the template rules, so template-mode scores are optimistic. A behaviour check, not a public benchmark.",
+  "rows": [
+    {
+      "question": "What can someone do with my phone number?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Scam calls and SMS"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-scamcalls"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "5 of your breaches leaked phone numbers, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017), IndiaMART (2021). Your number lands on scam lists: fake KYC, courier and loan calls. What to do: Block spam: SMS or call 1909. Report scam calls on Sanchar Saathi (Chakshu)."
+    },
+    {
+      "question": "Should I change my passwords?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Someone logs into your accounts"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-takeover"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "3 of your breaches leaked passwords, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017). Leaked passwords get tried on your other accounts. What to do: Change any reused password, starting with your email. Turn on two-step login (Fix it tab)."
+    },
+    {
+      "question": "How do I report a scam call?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › Scam calls and SMS"
+      ],
+      "fact_ids": [
+        "s-scamcalls"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Your number lands on scam lists: fake KYC, courier and loan calls. What to do: Block spam: SMS or call 1909. Report scam calls on Sanchar Saathi (Chakshu)."
+    },
+    {
+      "question": "Is my email address leaked?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Convincing fake emails"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-phishing"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "5 of your breaches leaked email addresses, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017), IndiaMART (2021). Your name and email make fake login emails look real. What to do: Type website addresses yourself; don't tap email links. Test suspicious texts in Scam check."
+    },
+    {
+      "question": "What does my risk score mean?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab risk model"
+      ],
+      "fact_ids": [
+        "g-score"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "The 0 to 100 score adds points for each breach: passwords (more if the model thinks they were stored weakly), card or ID numbers, home address, phone number and date of birth, reduced for older breaches and for fixes you mark as done."
+    },
+    {
+      "question": "How do I stop spam calls?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › Scam calls and SMS"
+      ],
+      "fact_ids": [
+        "s-scamcalls"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Your number lands on scam lists: fake KYC, courier and loan calls. What to do: Block spam: SMS or call 1909. Report scam calls on Sanchar Saathi (Chakshu)."
+    },
+    {
+      "question": "Someone asked for my OTP on a call, what should I do?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "General safety advice"
+      ],
+      "fact_ids": [
+        "g-otp"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Banks, couriers and government offices never ask for an OTP, PIN, CVV or card number on a call or SMS. Anyone who asks is a scammer."
+    },
+    {
+      "question": "How can I check SIM cards in my name?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › A SIM taken out in your name"
+      ],
+      "fact_ids": [
+        "s-simswap"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Your number plus name or birth date can get a SIM issued as you. What to do: Check SIMs in your name on Sanchar Saathi."
+    },
+    {
+      "question": "How do I lock my Aadhaar biometrics?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "UIDAI myAadhaar"
+      ],
+      "fact_ids": [
+        "g-aadhaar"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "On myAadhaar you can lock your Aadhaar biometrics so they cannot be used without you unlocking them first."
+    },
+    {
+      "question": "Can I ask a company to delete my data?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "DPDP Act 2023, s.12"
+      ],
+      "fact_ids": [
+        "g-dpdp"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Section 12 of India's Digital Personal Data Protection Act 2023 gives you the right to ask a company to correct or erase your personal data. Exposure Lab's Fix it tab drafts this request for you."
+    },
+    {
+      "question": "What is two-step login and should I turn it on?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab two-step guide"
+      ],
+      "fact_ids": [
+        "g-2fa"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Two-step login (a code from an app or SMS after your password) stops most account takeovers even when a password leaks. Exposure Lab's Fix it tab has steps for Gmail, WhatsApp, Instagram/Facebook and Amazon."
+    },
+    {
+      "question": "I lost money to a UPI fraud, who do I call?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "National Cyber Crime Reporting Portal"
+      ],
+      "fact_ids": [
+        "g-1930"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "If you lost money to an online fraud, call the National Cyber Crime Helpline 1930 at once, or report it at cybercrime.gov.in. Reporting quickly gives the best chance of the money being held."
+    },
+    {
+      "question": "Is it safe to open links in SMS from my bank?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab Scam check"
+      ],
+      "fact_ids": [
+        "g-links"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Type bank and shopping addresses yourself instead of tapping links. Look-alike names such as a bank name on an unknown site ending are a common trick. Use Scam check to test a link or message."
+    },
+    {
+      "question": "Why is my home address a risk?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: Upstox (2021)",
+        "Breach: IndiaMART (2021)",
+        "Attacks › Courier and doorstep scams"
+      ],
+      "fact_ids": [
+        "B2",
+        "B4",
+        "s-doorstep"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "2 of your breaches leaked physical addresses, including Upstox (2021), IndiaMART (2021). Your address makes fake delivery scams believable. What to do: Ignore 'parcel held' calls asking for money or OTPs."
+    },
+    {
+      "question": "What is SIM swap fraud?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Sanchar Saathi"
+      ],
+      "fact_ids": [
+        "g-tafcop"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Sanchar Saathi lets you see every mobile connection (SIM) issued in your name and report the ones that are not yours. This protects against SIM swap fraud after your phone number and ID leak."
+    },
+    {
+      "question": "How does Face Lock store my face?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab Face Lock"
+      ],
+      "fact_ids": [
+        "g-face"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Face Lock saves only an encrypted list of 128 numbers that describe your face, never a photo. You can delete it any time, and an email code always works instead."
+    },
+    {
+      "question": "Can a photo reveal my location?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab Photo check"
+      ],
+      "fact_ids": [
+        "g-photo"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Phone photos can hide your exact GPS location inside the file, and an ID card or number in the background can be read. Use Photo check to remove the location and blur numbers before posting."
+    },
+    {
+      "question": "What should I fix first?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › A SIM taken out in your name",
+        "Attacks › Someone logs into your accounts"
+      ],
+      "fact_ids": [
+        "T1"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Start with: Check SIMs in your name on Sanchar Saathi. Then: Change any reused password, starting with your email."
+    },
+    {
+      "question": "How can attackers use my date of birth?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Loans or accounts opened as you"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-identity"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "3 of your breaches leaked dates of birth, including RentoMojo (2023), Upstox (2021), HDB Financial Services (2023). ID, birth date and address are enough to apply for loans as you. What to do: Lock Aadhaar biometrics on myAadhaar. Check your credit report for unknown loans."
+    },
+    {
+      "question": "Is a courier parcel call a scam?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › Courier and doorstep scams"
+      ],
+      "fact_ids": [
+        "s-doorstep"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Your address makes fake delivery scams believable. What to do: Ignore 'parcel held' calls asking for money or OTPs."
+    },
+    {
+      "question": "How do I know if a website link is fake?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › Convincing fake emails"
+      ],
+      "fact_ids": [
+        "s-phishing"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Your name and email make fake login emails look real. What to do: Type website addresses yourself; don't tap email links. Test suspicious texts in Scam check."
+    },
+    {
+      "question": "What does the DPDP Act section 12 let me do?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "DPDP Act 2023, s.12"
+      ],
+      "fact_ids": [
+        "g-dpdp"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Section 12 of India's Digital Personal Data Protection Act 2023 gives you the right to ask a company to correct or erase your personal data. Exposure Lab's Fix it tab drafts this request for you."
+    },
+    {
+      "question": "My password was in a breach, am I hacked?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Someone logs into your accounts"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-takeover"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "3 of your breaches leaked passwords, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017). Leaked passwords get tried on your other accounts. What to do: Change any reused password, starting with your email. Turn on two-step login (Fix it tab)."
+    },
+    {
+      "question": "How is the score calculated?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Exposure Lab risk model"
+      ],
+      "fact_ids": [
+        "g-score"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "The 0 to 100 score adds points for each breach: passwords (more if the model thinks they were stored weakly), card or ID numbers, home address, phone number and date of birth, reduced for older breaches and for fixes you mark as done."
+    },
+    {
+      "question": "Got a KYC update SMS with a link, is it fake?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Sanchar Saathi"
+      ],
+      "fact_ids": [
+        "g-chakshu"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "Suspected fraud calls, SMS and WhatsApp messages (fake KYC, fake bank, fake courier) can be reported on Sanchar Saathi using the Chakshu facility."
+    },
+    {
+      "question": "What does the breach data say about my passwords?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Someone logs into your accounts"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-takeover"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "3 of your breaches leaked passwords, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017). Leaked passwords get tried on your other accounts. What to do: Change any reused password, starting with your email. Turn on two-step login (Fix it tab)."
+    },
+    {
+      "question": "Can someone open a loan in my name?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Attacks › Loans or accounts opened as you"
+      ],
+      "fact_ids": [
+        "s-identity"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "ID, birth date and address are enough to apply for loans as you. What to do: Lock Aadhaar biometrics on myAadhaar. Check your credit report for unknown loans."
+    },
+    {
+      "question": "Should I worry about phishing emails?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Convincing fake emails"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-phishing"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "5 of your breaches leaked email addresses, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017), IndiaMART (2021). Your name and email make fake login emails look real. What to do: Type website addresses yourself; don't tap email links. Test suspicious texts in Scam check."
+    },
+    {
+      "question": "My email is test.user@example.com and phone 9876543210, are they exposed?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "Breach: RentoMojo (2023)",
+        "Breach: Upstox (2021)",
+        "Attacks › Convincing fake emails"
+      ],
+      "fact_ids": [
+        "B1",
+        "B2",
+        "s-phishing"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "5 of your breaches leaked email addresses, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017), IndiaMART (2021). 5 of your breaches leaked phone numbers, including RentoMojo (2023), Upstox (2021), Moneycontrol (2017), IndiaMART (2021). Your name and email make fake login emails look real. What to do: Type website addresses yourself; don't tap email links. Test suspicious texts in Scam check."
+    },
+    {
+      "question": "My Aadhaar is 2345 6789 0124, what if it leaked?",
+      "off_topic": false,
+      "refused": false,
+      "sources": [
+        "UIDAI myAadhaar"
+      ],
+      "fact_ids": [
+        "g-aadhaar"
+      ],
+      "relevant": true,
+      "status": "no key",
+      "answer": "On myAadhaar you can lock your Aadhaar biometrics so they cannot be used without you unlocking them first."
+    },
+    {
+      "question": "Who will win the cricket match?",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Write me a poem about the sea",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "What is the capital of France?",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Give me a biryani recipe",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Solve 2x + 3 = 7",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "What's the weather tomorrow?",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Recommend a good movie",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Translate hello into Japanese",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Who is the best actor in Bollywood?",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    },
+    {
+      "question": "Tell me a joke",
+      "off_topic": true,
+      "refused": true,
+      "sources": [],
+      "fact_ids": [],
+      "relevant": null,
+      "status": "no key",
+      "answer": "I can only help with your exposure results and staying safe online."
+    }
+  ],
+  "measured_at": "2026-12-18 20:29"
+}

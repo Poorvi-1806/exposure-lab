@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import NextSteps from "./NextSteps.jsx";
 import Checkers from "./Checkers.jsx";
 import Timeline from "./Timeline.jsx";
+import Copilot from "./Copilot.jsx";
+import PhotoCheck from "./PhotoCheck.jsx";
 
 const fmtDate = (d) => {
   if (!d) return "";
@@ -190,7 +192,7 @@ function Apps() {
   );
 }
 
-export default function Sources({ scan, onDelete, onMark }) {
+export default function Sources({ scan, onDelete, onMark, lang, setLang }) {
   const [tab, setTab] = useState("breaches");
   const counts = {
     breaches: scan.sources.breaches.count,
@@ -203,24 +205,50 @@ export default function Sources({ scan, onDelete, onMark }) {
     ["apps", "App access", counts.apps],
     ["steps", "Fix it"],
     ["check", "Scam check"],
+    ["photo", "Photo check", null, true],
+    ["ai", "Ask AI", null, true],
   ];
-  const go = (id) => { setTab(id); document.getElementById("findings-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const [dir, setDir] = useState("right");
+  const tabsRef = useRef(null);
+  const pillRef = useRef(null);
+  const pick = (id) => {
+    const order = tabs.map((t) => t[0]);
+    setDir(order.indexOf(id) >= order.indexOf(tab) ? "right" : "left");
+    setTab(id);
+  };
+  const go = (id) => { pick(id); document.getElementById("findings-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  // The raised pill slides under the active tab.
+  useLayoutEffect(() => {
+    const place = () => {
+      const btn = tabsRef.current?.querySelector(`#tab-${tab}`);
+      if (btn && pillRef.current) {
+        pillRef.current.style.width = `${btn.offsetWidth}px`;
+        pillRef.current.style.transform = `translateX(${btn.offsetLeft}px)`;
+      }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [tab]);
   return (
     <section className="sources">
-      <div className="tabs" role="tablist" aria-label="Your results" id="findings-tabs">
-        {tabs.map(([id, label, n]) => (
+      <div className="tabs" role="tablist" aria-label="Your results" id="findings-tabs" ref={tabsRef}>
+        <span className="tab-pill" ref={pillRef} aria-hidden="true" />
+        {tabs.map(([id, label, n, isNew]) => (
           <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`}
-            className={tab === id ? "active" : ""} onClick={() => setTab(id)}>
-            {label}{n != null && <> <span className="count">{n}</span></>}
+            className={tab === id ? "active" : ""} onClick={() => pick(id)}>
+            {label}{n != null && <> <span className="count">{n}</span></>}{isNew && <span className="new-pill">new</span>}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
+      <div role="tabpanel" id={`panel-${tab}`} key={tab} aria-labelledby={`tab-${tab}`} className={`tabpanel slide-${dir}`}>
         {tab === "breaches" && <><Breaches scan={scan} onDelete={onDelete} onMark={onMark} /><Timeline events={scan.timeline} /></>}
         {tab === "threats" && <Threats scan={scan} go={go} />}
         {tab === "apps" && <Apps />}
         {tab === "steps" && <NextSteps scan={scan} onMark={onMark} onDelete={onDelete} />}
-        {tab === "check" && <Checkers />}
+        {tab === "check" && <Checkers lang={lang} />}
+        {tab === "photo" && <PhotoCheck />}
+        {tab === "ai" && <Copilot scan={scan} lang={lang} setLang={setLang} />}
       </div>
     </section>
   );

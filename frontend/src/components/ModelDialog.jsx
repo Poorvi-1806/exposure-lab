@@ -18,7 +18,7 @@ export default function ModelDialog({ onClose }) {
   const deep = m?.deep || {};
 
   return (
-    <dialog ref={ref} className="dialog wide" onClose={onClose} aria-labelledby="model-title">
+    <dialog ref={ref} className="dialog wide" onClose={onClose} aria-labelledby="model-title" data-lenis-prevent>
       <h2 id="model-title">How it works</h2>
       <p>
         Each leak adds points: passwords, ID numbers and addresses count most, and recent leaks count more. The total maps

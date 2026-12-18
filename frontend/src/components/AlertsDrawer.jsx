@@ -10,7 +10,7 @@ export default function AlertsDrawer({ alerts, onClose, onRead }) {
 
   const list = alerts?.alerts || [];
   return (
-    <dialog ref={ref} className="dialog drawer" onClose={onClose} aria-labelledby="alerts-title">
+    <dialog ref={ref} className="dialog drawer" onClose={onClose} aria-labelledby="alerts-title" data-lenis-prevent>
       <div className="drawer-head">
         <h2 id="alerts-title">Alerts</h2>
         <button className="btn ghost" onClick={() => ref.current?.close()}>Close</button>

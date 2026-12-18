@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, session } from "./api.js";
+import { api, openAlertsSocket, session } from "./api.js";
 import Gate from "./components/Gate.jsx";
 import Envelope from "./components/Envelope.jsx";
 import Sources from "./components/Sources.jsx";
 import DeletionDialog from "./components/DeletionDialog.jsx";
 import AlertsDrawer from "./components/AlertsDrawer.jsx";
 import ModelDialog from "./components/ModelDialog.jsx";
+import Admin from "./components/Admin.jsx";
+import ReportDialog from "./components/ReportDialog.jsx";
+import { useSmoothScroll } from "./motion.js";
 
 export default function App() {
   const [cfg, setCfg] = useState(null);
@@ -28,6 +31,23 @@ export default function App() {
   const [modelOpen, setModelOpen] = useState(false);
   const [toast, setToast] = useState("");
   const lastAlertId = useRef(null);
+  const [me, setMe] = useState(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef(null);
+  useSmoothScroll();
+  useEffect(() => {           // close the menu on an outside click or Escape
+    if (!menu) return;
+    const off = (e) => { if (e.type === "keydown" ? e.key === "Escape" : !menuRef.current?.contains(e.target)) setMenu(false); };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", off);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", off); };
+  }, [menu]);
+  const [live, setLive] = useState(false);
+  const [view, setView] = useState("app");          // "app" | "admin"
+  const [lang, setLangState] = useState(() => { try { return localStorage.getItem("el-lang") || "en"; } catch { return "en"; } });
+  const setLang = (l) => { setLangState(l); try { localStorage.setItem("el-lang", l); } catch { /* storage off */ } };
+  const loadMe = useCallback(() => { if (session.get()) api("/me").then(setMe).catch(() => {}); }, []);
 
   useEffect(() => {
     api("/config").then((c) => {
@@ -68,9 +88,18 @@ export default function App() {
   useEffect(() => {
     if (!sess) return;
     loadAlerts();
-    const t = setInterval(loadAlerts, 20000);
+    const t = setInterval(loadAlerts, live ? 60000 : 20000);    // polling is the fallback when the socket is down
     return () => clearInterval(t);
-  }, [sess, loadAlerts]);
+  }, [sess, loadAlerts, live]);
+
+  // Live alerts: the server pushes new alerts over a WebSocket the moment they are created.
+  useEffect(() => {
+    if (!sess) return;
+    loadMe();
+    return openAlertsSocket({ onAlert: () => loadAlerts(), onState: setLive });
+  }, [sess, loadAlerts, loadMe]);
+
+  const download = () => { setMenu(false); setReportOpen(true); };   // preview first, download from there
 
   useEffect(() => {
     if (!toast) return;
@@ -79,7 +108,7 @@ export default function App() {
   }, [toast]);
 
   const onVerified = (s) => { session.set(s); setSess(s); };
-  const signOut = () => { session.clear(); setSess(null); setScan(null); setAlerts(null); lastAlertId.current = null; };
+  const signOut = () => { session.clear(); setSess(null); setScan(null); setAlerts(null); setMe(null); setView("app"); lastAlertId.current = null; };
   const toggleDemo = () => { const d = !demo; setDemo(d); if (sess) runScan(d); };
   const mark = async (action, done = true) => {
     await api("/actions", { method: "POST", body: { action, done } });
@@ -98,16 +127,32 @@ export default function App() {
           </label>
           <button className="btn ghost theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"}>
-            {theme === "dark"
-              ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-              : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}
+            <svg className="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+            <svg className="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
           </button>
           {sess && (
             <>
+              <span className={`live-dot wide-only ${live ? "on" : ""}`} title={live ? "New alerts arrive instantly" : "Checking for alerts every 20 seconds"}>
+                {live ? "Live alerts" : "Alerts: polling"}
+              </span>
+              <button className="btn ghost wide-only" onClick={download} disabled={!scan}>Report (PDF)</button>
+              {me?.is_admin && <button className="btn ghost wide-only" onClick={() => setView(view === "admin" ? "app" : "admin")}>{view === "admin" ? "Back to app" : "Admin"}</button>}
               <button className="btn ghost alerts-btn" onClick={() => { setDrawer(true); }}>
                 Alerts{alerts?.unread ? <span className="badge">{alerts.unread}</span> : null}
               </button>
-              <button className="btn ghost" onClick={signOut}>Sign out</button>
+              <button className="btn ghost wide-only" onClick={signOut}>Sign out</button>
+              <div className="menu-wrap narrow-only" ref={menuRef}>
+                <button className={`btn ghost menu-btn ${menu ? "open" : ""}`} aria-expanded={menu} aria-controls="main-menu"
+                  aria-label={menu ? "Close menu" : "Open menu"} onClick={() => setMenu(!menu)}>
+                  <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+                </button>
+                <nav id="main-menu" className={`menu-panel ${menu ? "open" : ""}`} aria-label="Menu" inert={!menu}>
+                  <span className={`live-dot ${live ? "on" : ""}`}>{live ? "Live alerts" : "Alerts: polling"}</span>
+                  <button className="menu-item" onClick={download} disabled={!scan}>Report (PDF)</button>
+                  {me?.is_admin && <button className="menu-item" onClick={() => { setMenu(false); setView(view === "admin" ? "app" : "admin"); }}>{view === "admin" ? "Back to app" : "Admin"}</button>}
+                  <button className="menu-item" onClick={() => { setMenu(false); signOut(); }}>Sign out</button>
+                </nav>
+              </div>
             </>
           )}
         </div>
@@ -126,6 +171,8 @@ export default function App() {
 
       {!sess ? (
         <Gate cfg={cfg} onVerified={onVerified} />
+      ) : view === "admin" ? (
+        <Admin onBack={() => setView("app")} />
       ) : (
         <main className="workspace">
           <Envelope
@@ -138,11 +185,13 @@ export default function App() {
             onAlertsChange={loadAlerts}
             onToast={setToast}
             onModel={() => setModelOpen(true)}
+            me={me}
+            onMeChange={loadMe}
           />
           <div className="findings">
             {scan ? (
               <>
-                <Sources scan={scan} onDelete={setDeletionFor} onMark={mark} />
+                <Sources scan={scan} onDelete={setDeletionFor} onMark={mark} lang={lang} setLang={setLang} />
               </>
             ) : (
               <p className="loading-line">{scanning ? "Checking data breaches..." : ""}</p>
@@ -162,6 +211,7 @@ export default function App() {
       {deletionFor && <DeletionDialog company={deletionFor} onClose={() => setDeletionFor(null)} />}
       {drawer && <AlertsDrawer alerts={alerts} onClose={() => setDrawer(false)} onRead={loadAlerts} />}
       {modelOpen && <ModelDialog onClose={() => setModelOpen(false)} />}
+      {reportOpen && <ReportDialog onClose={() => setReportOpen(false)} />}
       {toast && (
         <div className="toast" role="status">
           <strong>New alert.</strong> {toast}

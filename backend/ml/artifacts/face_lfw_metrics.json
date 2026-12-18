@@ -1,0 +1,51 @@
+{
+  "task": "Face verification (same person or not) for Face Lock",
+  "dataset": {
+    "name": "Labeled Faces in the Wild (LFW), View 2",
+    "url": "http://vis-www.cs.umass.edu/lfw/",
+    "download": "https://ndownloader.figshare.com/files/5976018",
+    "pairs": 6000,
+    "same_person_pairs": 3000,
+    "images": 7701,
+    "image_size": "250x250 RGB JPEG"
+  },
+  "pipeline": "YuNet (OpenCV Zoo, MIT) -> 5-point alignment 112x112 -> SFace (OpenCV Zoo, Apache-2.0) 128-d L2-normalised -> cosine similarity",
+  "images_without_detected_face": 0,
+  "pairs_evaluated": 6000,
+  "accuracy_10fold_mean": 0.9933333333333332,
+  "accuracy_10fold_std": 0.0038729833462074394,
+  "thresholds_chosen_per_fold": [
+    0.3089,
+    0.3089,
+    0.3306,
+    0.3306,
+    0.3089,
+    0.3089,
+    0.31,
+    0.3089,
+    0.3089,
+    0.3089
+  ],
+  "threshold_in_use": 0.363,
+  "at_threshold_in_use": {
+    "far": 0.0006666666666666666,
+    "frr": 0.015333333333333332,
+    "accuracy": 0.992,
+    "confusion": {
+      "true_accept": 2954,
+      "false_reject": 46,
+      "false_accept": 2,
+      "true_reject": 2998
+    }
+  },
+  "strict_accuracy_all_6000_pairs_at_threshold_in_use": 0.992,
+  "roc_auc": 0.998767111111111,
+  "equal_error_rate": 0.008000000000000004,
+  "notes": [
+    "The threshold in use (OpenCV's published 0.363) was fixed before this test, not tuned on LFW.",
+    "SFace was trained by its authors on celebrity faces; LFW people may overlap, so results can be optimistic.",
+    "LFW photos are not webcam selfies; real error rates depend on light and camera.",
+    "Liveness (head turn) is not measured here."
+  ],
+  "measured_at": "2026-12-18 21:08"
+}

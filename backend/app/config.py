@@ -46,6 +46,35 @@ ENABLE_SCHEDULER = _bool("ENABLE_SCHEDULER", True)
 
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
+# Encryption at rest (crypto.py). Defaults to SECRET_KEY; set its own value to rotate separately.
+DATA_KEY = os.getenv("DATA_KEY") or SECRET_KEY
+
+# Admin role: comma-separated emails. Empty + demo mode = admin view open to every verified
+# user (it only ever shows totals and pseudonymous IDs), clearly labelled in the UI.
+ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
+
+# AI Copilot. Free keys: Gemini (Google AI Studio) or Groq (console.groq.com). Optional:
+# with no key the Copilot answers from built-in templates.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()
+LLM_TIMEOUT_SECONDS = float(os.getenv("LLM_TIMEOUT_SECONDS", "15"))
+
+# Face Lock (YuNet detector + SFace recogniser, OpenCV Zoo).
+FACE_MODEL_DIR = BASE_DIR / "ml" / "artifacts" / "face"
+# Switch off on a very small server if memory runs out (Face Lock adds ~100 MB while a check runs).
+FACE_LOCK_ENABLED = _bool("FACE_LOCK_ENABLED", True)
+# 0.363 is OpenCV's published cosine threshold for SFace (samples/dnn/face_detect.py).
+# Re-check it with `python -m ml.eval_face_lfw` and set the value it reports.
+FACE_THRESHOLD = float(os.getenv("FACE_THRESHOLD", "0.363"))
+FACE_MAX_FAILS = 3
+MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+
+def llm_provider() -> str:
+    return "gemini" if GEMINI_API_KEY else "groq" if GROQ_API_KEY else "templates"
+
 
 def capabilities() -> dict:
     return {
@@ -54,4 +83,5 @@ def capabilities() -> dict:
         "sms_delivery": False,
         "demo_otp": DEMO_OTP,
         "monitor_interval_minutes": MONITOR_INTERVAL_MINUTES,
+        "ai_provider": llm_provider(),
     }

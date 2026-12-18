@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import FaceLock from "./FaceLock.jsx";
+import HowItWorks from "./HowItWorks.jsx";
+import { useReducedMotion } from "../motion.js";
+
+const HEADLINE = "See where your details leaked.";
+const MARQUEE = ["Face Lock", "AI explanations in 3 languages", "Photo check", "Scam check from a screenshot",
+  "DPDP Act 2023 deletion letters", "Live alerts", "Encrypted storage"];
 
 export default function Gate({ cfg, onVerified }) {
   const [kind, setKind] = useState("email");
@@ -8,6 +15,17 @@ export default function Gate({ cfg, onVerified }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [how, setHow] = useState("code");          // "code" | "face"
+  const reduced = useReducedMotion();
+  const stage = useRef(null);
+  // Parallax: the sign-in card tilts and the background light moves with the mouse.
+  // Written straight to CSS variables so the page doesn't re-render on every mouse move.
+  const onMove = (e) => {
+    if (reduced || !stage.current || window.matchMedia("(hover: none)").matches) return;
+    stage.current.style.setProperty("--mx", (e.clientX / window.innerWidth - 0.5).toFixed(3));
+    stage.current.style.setProperty("--my", (e.clientY / window.innerHeight - 0.5).toFixed(3));
+  };
+  const [faceOpen, setFaceOpen] = useState(false);
   const codeRef = useRef(null);
 
   // Magic link: /?magic=...&id=...
@@ -44,14 +62,20 @@ export default function Gate({ cfg, onVerified }) {
   };
 
   return (
+    <div className="gate-stage" ref={stage} onMouseMove={onMove}>
+    <div className="gate-bg" aria-hidden="true"><span className="blob b1" /><span className="blob b2" /></div>
     <main className="gate">
       <div className="gate-copy">
-        <h1>See where your details leaked.</h1>
+        <h1 aria-label={HEADLINE}>
+          {HEADLINE.split(" ").map((w, i) => (
+            <span key={i} className="word-mask" aria-hidden="true"><span className="word" style={{ animationDelay: `${i * 0.08}s` }}>{w}</span></span>
+          ))}
+        </h1>
         <p>Find your leaks, see the risk, and fix it.</p>
         <p className="muted">We only scan details you prove are yours.</p>
       </div>
 
-      <div className="slab gate-slab">
+      <div className="slab gate-slab tilt">
         <div className="seal-env" aria-hidden="true"><span className="seal-floor" /><span className="seal-body"><span className="seal-flap" /><span className="seal-lock" /></span></div>
         <div className="gate-form">
 
@@ -59,7 +83,25 @@ export default function Gate({ cfg, onVerified }) {
             <p className="card-title">Start a private check</p>
             <p className="card-sub">Under a minute</p>
           </div>
-        {!sent ? (
+        {cfg?.face_lock && !sent && (
+          <div className="seg how-seg" role="radiogroup" aria-label="How to sign in">
+            {[["code", "Email code"], ["face", "Face Lock"]].map(([id, label]) => (
+              <button type="button" key={id} role="radio" aria-checked={how === id} className={how === id ? "active" : ""}
+                onClick={() => { setHow(id); setErr(""); if (id === "face") setKind("email"); }}>{label}</button>
+            ))}
+          </div>
+        )}
+        {how === "face" && !sent ? (
+          <form className="glass-form" onSubmit={(e) => { e.preventDefault(); setErr(""); setFaceOpen(true); }}>
+            <label className="field">
+              <span>Your email address</span>
+              <input type="email" required autoComplete="email" placeholder="you@example.com" value={value} onChange={(e) => setValue(e.target.value)} />
+            </label>
+            <button className="btn primary" disabled={!value}>Unlock with my face</button>
+            <p className="hint glass-note">Uses your laptop camera. Works only if you turned on Face Lock earlier. No camera, or it fails?{" "}
+              <button type="button" className="linkish" onClick={() => setHow("code")}>Use an email code instead</button>.</p>
+          </form>
+        ) : !sent ? (
           <form className="glass-form" onSubmit={send}>
             <div className="seg" role="radiogroup" aria-label="What to verify">
               {["email", "phone"].map((k) => (
@@ -112,8 +154,17 @@ export default function Gate({ cfg, onVerified }) {
           </form>
         )}
         {err && <p className="form-error" role="alert">{err}</p>}
+        {faceOpen && <FaceLock mode="login" identity={{ kind: "email", value }} onClose={() => setFaceOpen(false)}
+          onDone={(s) => { setFaceOpen(false); onVerified(s); }} />}
         </div>
       </div>
     </main>
+    <div className="marquee" aria-label="Features">
+      <ul className="marquee-track">
+        {[...MARQUEE, ...MARQUEE].map((m, i) => <li key={i} aria-hidden={i >= MARQUEE.length}>{m}</li>)}
+      </ul>
+    </div>
+    <HowItWorks />
+    </div>
   );
 }

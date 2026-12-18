@@ -20,7 +20,7 @@ export default function DeletionDialog({ company, onClose }) {
   const mailto = `mailto:?subject=${encodeURIComponent(subject.replace("Subject: ", ""))}&body=${encodeURIComponent(rest.join("\n").trim())}`;
 
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="del-title">
+    <dialog ref={ref} className="dialog" onClose={onClose} aria-labelledby="del-title" data-lenis-prevent>
       <h2 id="del-title">Deletion request to {company}</h2>
       <div className="add-grid">
         <p className="field law-note"><span>Law</span>India's Digital Personal Data Protection Act, 2023 (section 12)</p>

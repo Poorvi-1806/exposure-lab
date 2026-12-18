@@ -89,3 +89,60 @@ Deep networks were trained in PyTorch on exactly the same cleaned data and split
 
 **Interface.** Five tabs (Breaches, Attacks, App access, Fix it, Scam check) with no repeated "what to do next" blocks, about a third less on-screen text, light/dark mode, and one accuracy per checker in "How it's calculated".
 
+
+## Advanced upgrade (December 2026)
+
+Added: AI Copilot (LLM), Face Lock (deep-learning face verification), Photo check (EXIF, faces, OCR),
+screenshot scam check, live alerts (WebSockets), audit log + admin role, encrypted storage, PDF report.
+Same four passes as before.
+
+### Pass 1: imports, dependencies, syntax
+| Check | Result |
+|---|---|
+| `pyflakes app ml tests` | 0 findings |
+| Clean virtualenv + `pip install -r requirements.txt` (new pins: opencv-python-headless 5.1.0.95, pillow 13.0.0, pytesseract 0.3.13, cryptography 51.0.1, reportlab 5.1.3) | installs; app imports |
+| `vite build` | builds (≈281 kB JS, 87 kB gzipped) |
+| `docker build` | **Not run here** (no Docker Hub access in the build sandbox). Dockerfile adds `tesseract-ocr`. |
+
+### Pass 2: end-to-end (UI ↔ API ↔ models)
+* **29/29 tests pass**: the original 11 plus 18 new ones (`tests/test_upgrade.py`): email never stored in plain text (the raw database file is searched for it), old databases migrated, redaction, Copilot with no key / invented source dropped / timeout fallback / no email in the prompt, Aadhaar checksum, Photo check finds GPS + Aadhaar + bystander and the clean copy has no metadata and no readable number, screenshot check, unreadable screenshot gets no verdict, Face Lock enrol → sign in → replayed challenge refused → 3 misses lock → email code unlocks → delete, unknown email looks the same (no account guessing), dark frame refused, admin open in demo / 403 when `ADMIN_EMAILS` set, PDF without the email, live alert over WebSocket, bad WebSocket token closed.
+* Browser walkthrough (Chrome, Playwright, desktop 1360 px + mobile 390 px, light + dark, fake webcam from a still photo): sign in → Face Lock set-up correctly refused for a still photo ("couldn't see your head turn") → Ask AI → Photo check → screenshot check + explanation → live alert toast → PDF download → admin. Only console message: the expected 422 from that refused Face Lock attempt. No horizontal scroll on mobile.
+* Bugs found and fixed in this pass:
+  1. Template mode answered "Who will win the cricket match?" (the word "who" matched a passage). Question words are now ignored and a topic-word gate was added.
+  2. Template answers cited real but irrelevant passages (phone question → photo tip). Added scan-aware answers and word-form matching; the evaluation now also measures relevance.
+  3. The LFW script's "strict" accuracy counted a missed face as a correct "different person" answer. Fixed.
+  4. Blurred Aadhaar digits were still faintly readable in the clean copy. Now pixelated then blurred; a test checks OCR can't read them.
+  5. After a failed Face Lock attempt all four checks still showed a tick. The failed step now shows a cross.
+  6. Seven tabs overflowed on a laptop screen. Tabs narrowed.
+  7. **Memory**: the server reached 534 MB (Render free plan = 512 MB). The SFace recogniser is now loaded only during a Face Lock check and released after; Photo check uses only the 0.2 MB detector. After the full walkthrough: 452 MB. The original app alone was ~344 MB after its checkers. `FACE_LOCK_ENABLED=false` is a switch if memory still runs out.
+
+### Pass 3: data and evaluation integrity
+* **Face Lock threshold** 0.363 is OpenCV's published cosine threshold for SFace (`samples/dnn/face_detect.py`), fixed before any test, so the LFW numbers at that threshold are not tuned on LFW. `ml.eval_face_lfw` uses LFW's official 10-fold View 2 (6,000 pairs) and the app's exact pipeline. **It could not be run here** (the sandbox can't reach the LFW download); no face accuracy is claimed until it is run. The results file notes that SFace's training celebrities may overlap with LFW.
+* **ID-card detector**: split by mock document so a photo and a scan of the same card are never in different splits (asserted in code); epoch chosen on validation; test scored once. **Not trained here** (dataset not reachable from the sandbox); Photo check works without it and says so.
+* **Copilot evaluation** (`ml.eval_copilot`, template mode, measured here): topic 40/40, relevant source 30/30, personal numbers sent to the AI 0. The questions, expected sources and template rules were written by the same team, after seeing failures, so this is optimistic and is a behaviour check, not a benchmark.
+* Scam-check verdicts always come from the trained models; the LLM only explains them, so the 99.09 % / 86.68 % figures are unaffected.
+* The sample photo in the tests is the public-domain NASA astronaut portrait shipped with scikit-image; the Aadhaar-style number in tests is synthetic (made to pass the checksum).
+
+### Pass 4: edge cases
+| Case | Behaviour |
+|---|---|
+| Face doesn't match | "didn't recognise you", tries left shown; 3 misses lock Face Lock until an email code is used |
+| Poor light / blur / no face / two faces | refused with a plain fix ("face a window…"); not counted as a failed try |
+| Still photo or screen held up | head-turn check fails |
+| Camera blocked or missing | message + "use an email code instead" |
+| Unknown email at Face Lock | same response as a real one (no account guessing) |
+| Replayed or expired challenge | refused |
+| AI key missing / AI timeout (15 s) / AI error | template answers, labelled as such; translation requests say "showing English" |
+| AI cites a fact it wasn't given | that step is dropped |
+| Off-topic question | refused |
+| Unreadable screenshot (< 5 words) | no verdict ("never told safe by mistake") |
+| Non-image or > 4 MB upload | 422 with a plain message |
+| Data key changed | user asked to verify again; monitor skips that row |
+| WebSocket down / bad token | 20-second polling continues; bad token closed |
+
+### Known limits
+* Head-turn liveness does not stop a replayed video or a mask.
+* SFace/YuNet are pretrained (OpenCV Zoo); this project evaluates them, it does not retrain them.
+* MIDV-2020 has no Indian documents; Aadhaar/PAN detection in photos relies on OCR + checksum rules.
+* Hindi/Kannada need an AI key; without one the Copilot answers in English and says so.
+* Render free: the database (including Face Lock set-ups) resets on restart.

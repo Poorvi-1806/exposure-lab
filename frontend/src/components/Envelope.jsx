@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import FaceLock from "./FaceLock.jsx";
 
 const LEVELS = ["Safe", "Low", "Moderate", "High Danger"];
 const levelKey = (l) => (l || "").toLowerCase().replace(" ", "-");
@@ -60,7 +61,14 @@ function ago(ts) {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
 }
 
-export default function Envelope({ identity, scan, scanning, alerts, demo, onRescan, onAlertsChange, onToast, onModel }) {
+export default function Envelope({ identity, scan, scanning, alerts, demo, onRescan, onAlertsChange, onToast, onModel, me, onMeChange }) {
+  const [faceOpen, setFaceOpen] = useState(false);
+  const removeFace = async () => {
+    if (!window.confirm("Delete your saved face code? You can set Face Lock up again any time.")) return;
+    await api("/face", { method: "DELETE" });
+    onToast("Face data deleted.");
+    onMeChange();
+  };
   const a = scan?.assessment;
   const shown = useCountUp(a?.score);
   const [busy, setBusy] = useState(false);
@@ -94,7 +102,7 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
   const order = ["passwords", "phone_numbers", "home_address", "financial_ids", "account_secrets", "birth_date"];
 
   return (
-    <aside ref={panelRef} className={`envelope panel level-${levelKey(a?.level)}`} aria-busy={scanning}>
+    <aside ref={panelRef} className={`envelope panel level-${levelKey(a?.level)}`} aria-busy={scanning} data-lenis-prevent>
       <div className="tint" aria-hidden="true" />
       <div className="window window-id">
         <span className="window-label">{identity.kind === "email" ? "Email checked" : "Phone checked"}</span>
@@ -110,7 +118,7 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
                 <span className="score-of">out of 100</span>
               </div>
             </div>
-            <p className="score-level">{a.level}{a.incomplete ? " (incomplete)" : ""}</p>
+            <p className="score-level"><span className="word-mask"><span className="word" key={`${a.level}-${scan.mode}`}>{a.level}{a.incomplete ? " (incomplete)" : ""}</span></span></p>
             <ol className="scale" aria-label="Risk scale">
               {LEVELS.map((l) => (
                 <li key={l} className={l === a.level ? "current" : ""}>{l}</li>
@@ -160,6 +168,30 @@ export default function Envelope({ identity, scan, scanning, alerts, demo, onRes
           {monitoring && demo && <button className="linkish" onClick={simulate} disabled={busy}>Simulate a leak (demo)</button>}
         </div>
       </section>
+
+      {me?.face?.available && identity.kind === "email" && (
+        <section className="monitor facelock-panel">
+          <div className="monitor-head">
+            <h2>Face Lock</h2>
+            <span className={`status-pill ${me.face.enrolled ? (me.face.locked ? "warn" : "on") : ""}`}>
+              {me.face.enrolled ? (me.face.locked ? "Locked" : "On") : "Off"}
+            </span>
+          </div>
+          <p className="fine">
+            {!me.face.enrolled ? "Sign in with your face next time, instead of waiting for a code."
+              : me.face.locked ? "Locked after 3 misses. Signing in with an email code unlocks it."
+              : "Your face is saved as an encrypted code, never a photo."}
+          </p>
+          <div className="row-links">
+            {!me.face.enrolled
+              ? <button className="linkish" onClick={() => setFaceOpen(true)}>Set up Face Lock</button>
+              : <><button className="linkish" onClick={() => setFaceOpen(true)}>Set up again</button>
+                  <button className="linkish danger" onClick={removeFace}>Delete my face data</button></>}
+          </div>
+          {faceOpen && <FaceLock mode="enroll" identity={identity} onClose={() => setFaceOpen(false)}
+            onDone={() => { onMeChange(); onToast("Face Lock is on."); }} />}
+        </section>
+      )}
     </aside>
   );
 }

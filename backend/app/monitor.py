@@ -6,8 +6,8 @@ import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from . import config, sources
-from .db import connect, now
+from . import config, crypto, hub, sources
+from .db import connect, identity_dict, now
 
 log = logging.getLogger("monitor")
 _scheduler: BackgroundScheduler | None = None
@@ -15,8 +15,11 @@ _scheduler: BackgroundScheduler | None = None
 
 def add_alert(identity_id: int, severity: str, title: str, body: str, demo: bool = False) -> None:
     with connect() as c:
-        c.execute("INSERT INTO alerts(identity_id,created_at,severity,title,body,demo) VALUES(?,?,?,?,?,?)",
-                  (identity_id, now(), severity, title, body, int(demo)))
+        cur = c.execute("INSERT INTO alerts(identity_id,created_at,severity,title,body,demo) VALUES(?,?,?,?,?,?)",
+                        (identity_id, now(), severity, title, body, int(demo)))
+        alert_id = cur.lastrowid
+    # push it to any open browser tab at once (WebSocket); polling remains the fallback
+    hub.notify(identity_id, {"type": "alert", "id": alert_id, "severity": severity, "title": title})
 
 
 def check_identity(identity: dict, extra_demo: list[str] | None = None, result: dict | None = None) -> int:
@@ -46,7 +49,13 @@ def check_identity(identity: dict, extra_demo: list[str] | None = None, result: 
 
 def run_monitor_cycle() -> dict:
     with connect() as c:
-        watched = [dict(r) for r in c.execute("SELECT * FROM identities WHERE monitor=1 AND verified_at IS NOT NULL")]
+        rows = c.execute("SELECT * FROM identities WHERE monitor=1 AND verified_at IS NOT NULL").fetchall()
+    watched = []
+    for r in rows:
+        try:
+            watched.append(identity_dict(r))
+        except crypto.InvalidToken:
+            log.warning("monitor skipped identity %s: data key changed", r["id"])
     total = 0
     for ident in watched:
         try:
