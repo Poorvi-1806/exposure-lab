@@ -79,11 +79,11 @@ def read_text(img_bgr: np.ndarray) -> tuple[str, list[dict]]:
     if not ocr_available():
         return "", []
     h, w = img_bgr.shape[:2]
-    scale = 2.0 if max(h, w) < 1200 else 1.0
+    scale = 2.0 if max(h, w) < 800 else 1.0     # only tiny pictures need upscaling; big ones just cost time
     big = cv2.resize(img_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC) if scale != 1 else img_bgr
     gray = cv2.cvtColor(big, cv2.COLOR_BGR2GRAY)
     try:
-        d = pytesseract.image_to_data(gray, lang="eng", output_type=pytesseract.Output.DICT, timeout=25)
+        d = pytesseract.image_to_data(gray, lang="eng", output_type=pytesseract.Output.DICT, timeout=40)
     except RuntimeError:          # tesseract timeout
         return "", []
     words, lines = [], {}
@@ -204,6 +204,19 @@ def analyse_photo(data: bytes) -> dict:
                              "fixed": bool(blur_boxes)})
             points += pts
 
+    # A screenshot of a message has no personal details, but it may be a scam. Say so instead of "all clear".
+    from . import sms
+    if len(re.findall(r"[A-Za-z]{2,}", text)) >= 5 and sms.available():
+        r = sms.check(text[:2000])
+        verdict = r["verdict"]
+        # ID cards are full of long numbers, so that flag alone doesn't count; a real scam also rushes,
+        # links, asks for an OTP/KYC or promises money.
+        message_flags = [f for f in r["red_flags"] if not f.startswith("Has a long number")]
+        if verdict != "looks normal" and message_flags:
+            findings.append({"id": "scam", "level": "high", "title": "This looks like a scam message",
+                             "detail": f"The text in this picture reads as {verdict}. Don't tap its link, call back "
+                                       "or share an OTP. Use Scam check for the full reasons.", "fixed": False})
+
     card = idcard.predict(img)
     if card and card["probability"] >= 0.5:
         findings.append({"id": "idcard", "level": "high", "title": "ID card in the picture",
@@ -225,6 +238,7 @@ def analyse_photo(data: bytes) -> dict:
         "faces": [{"box": b, "role": "you" if i == 0 else "bystander"} for i, b in enumerate(boxes)],
         "size": [clean.shape[1], clean.shape[0]],
         "clean_image": "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode() if ok else None,
+        "has_text": bool(text.strip()),
         "checks": {"faces": face.detector_available(), "text": ocr_available(), "id_card_model": idcard.available()},
     }
 

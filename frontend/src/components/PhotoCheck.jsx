@@ -17,7 +17,7 @@ export default function PhotoCheck() {
       const data = await readImage(file, { keepOriginal: true });
       setImg(data);
       setBusy(true);
-      setRes(await api("/tools/check-photo", { method: "POST", body: { image: data } }));
+      setRes(await api("/tools/check-photo", { method: "POST", body: { image: data }, timeoutMs: 90000 }));
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
@@ -55,12 +55,13 @@ export default function PhotoCheck() {
             </div>
           </div>
           <div className="pc-findings">
-            <h3>{res.findings.length ? `${res.findings.length} privacy problem${res.findings.length > 1 ? "s" : ""} found` : "No privacy problems found"}</h3>
+            <h3>{res.findings.length ? `${res.findings.length} problem${res.findings.length > 1 ? "s" : ""} found` : "No personal details found"}</h3>
+            {!res.findings.length && <p className="fine">Photo check looks for your location, ID numbers, phone numbers and faces. To check whether a message is a scam, use Scam check.</p>}
             <ul>
               {res.findings.map((f) => (
                 <li key={f.id} className={`pc-find ${view === "clean" && f.fixed ? "fixed" : f.level}`}>
                   <div><strong>{f.title}</strong>
-                    <span className="pc-tag">{view === "clean" ? (f.fixed ? "Fixed in clean copy" : "Not fixed: crop it out") : LEVEL[f.level]}</span></div>
+                    <span className="pc-tag">{f.id === "scam" ? "Scam warning" : view === "clean" ? (f.fixed ? "Fixed in clean copy" : "Not fixed: crop it out") : LEVEL[f.level]}</span></div>
                   <p>{f.detail}</p>
                 </li>
               ))}

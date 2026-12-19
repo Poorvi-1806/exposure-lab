@@ -83,7 +83,7 @@ export default function Checkers({ lang = "en" }) {
   const run = async (e) => {
     e.preventDefault();
     setBusy(true); setErr(""); setResult(null);
-    try { setResult(await api(k.path, { method: "POST", body: { [k.field]: kind === "screenshot" ? shot : value } })); }
+    try { setResult(await api(k.path, { method: "POST", body: { [k.field]: kind === "screenshot" ? shot : value }, timeoutMs: 90000 })); }
     catch (e2) { setErr(e2.message); }
     finally { setBusy(false); }
   };
@@ -113,6 +113,7 @@ export default function Checkers({ lang = "en" }) {
         </label>
         <button className="btn primary" disabled={busy || (kind === "screenshot" ? !shot : !value.trim())}>{busy ? "Checking..." : k.button}</button>
       </form>
+      {busy && kind === "screenshot" && <p className="loading-line">Reading the text in your screenshot. This can take up to 30 seconds.</p>}
       {kind === "screenshot" && shot && <img className="shot-preview" src={shot} alt="Your screenshot" />}
       {err && <p className="form-error" role="alert">{err}</p>}
       {result && kind !== "screenshot" && (

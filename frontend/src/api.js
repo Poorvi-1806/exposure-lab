@@ -13,9 +13,14 @@ export const session = {
   },
 };
 
-export async function api(path, { method = "GET", body, headers = {} } = {}) {
+export async function api(path, { method = "GET", body, headers = {}, timeoutMs = 0 } = {}) {
   const s = session.get();
-  const res = await fetch(`/api${path}`, {
+  const ctl = timeoutMs ? new AbortController() : null;
+  const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+    signal: ctl?.signal,
     method,
     headers: {
       "Content-Type": "application/json",
@@ -23,7 +28,11 @@ export async function api(path, { method = "GET", body, headers = {} } = {}) {
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
-  });
+    });
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("The free server took too long to answer. Try once more; the second try is faster.");
+    throw new Error("Couldn't reach the server. Check your internet and try again.");
+  } finally { if (timer) clearTimeout(timer); }
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) {
