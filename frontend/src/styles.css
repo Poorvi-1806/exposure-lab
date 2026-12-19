@@ -868,3 +868,5 @@ dialog[open] { animation: pop 0.3s cubic-bezier(.2, .8, .2, 1); }
 .tabs button { flex: 0 0 auto; white-space: nowrap; }
 .tab-pill { top: 0; bottom: auto; height: 0; }
 @media (max-width: 640px) { .tabs { margin: 1rem 0.75rem 0; } .tabs button { padding: 0.55rem 0.75rem; } }
+
+.pc-preview-note { margin: 0.9rem 0 0; font-size: var(--s-0); color: var(--ink-2); line-height: 1.5; }

@@ -49,10 +49,19 @@ export default function PhotoCheck() {
                 }}><em>{f.role === "you" ? "You" : "Bystander"}</em></span>
               ))}
             </div>
-            <div className="row-actions">
-              <button className="btn primary" onClick={() => setView("clean")} disabled={view === "clean"}>Make a clean copy</button>
-              {res.clean_image && <a className="btn" href={res.clean_image} download="photo_clean.jpg">Download clean copy</a>}
-            </div>
+            {view === "found" ? (
+              <div className="row-actions">
+                <button className="btn primary" onClick={() => setView("clean")} disabled={!res.clean_image}>Preview clean copy</button>
+              </div>
+            ) : (
+              <>
+                <p className="pc-preview-note">This is the copy you'll download. Hidden location and phone details are removed{res.findings.some((f) => f.fixed && ["aadhaar", "pan", "phone"].includes(f.id)) ? ". ID and phone numbers are blurred" : ""}{res.findings.some((f) => f.id === "faces") ? ". Other people's faces are blurred" : ""}.</p>
+                <div className="row-actions">
+                  <a className="btn primary" href={res.clean_image} download="photo_clean.jpg">Download this copy</a>
+                  <button className="btn" onClick={() => setView("found")}>Back</button>
+                </div>
+              </>
+            )}
           </div>
           <div className="pc-findings">
             <h3>{res.findings.length ? `${res.findings.length} problem${res.findings.length > 1 ? "s" : ""} found` : "No personal details found"}</h3>
